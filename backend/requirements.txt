@@ -1,0 +1,11 @@
+# versions match the in-browser engine (Pyodide 0.29.5) so results agree across both
+numpy==2.2.5
+pandas==2.3.3
+scipy==1.14.1
+scikit-learn==1.7.0
+imbalanced-learn==0.14.0
+SQLAlchemy==2.0.39
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+shap>=0.46
