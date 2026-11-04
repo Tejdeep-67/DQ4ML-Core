@@ -28,3 +28,4 @@ public/pyodide/
 public/engine/
 public/samples/
 .engine-test-result.json
+e2e-shots/
