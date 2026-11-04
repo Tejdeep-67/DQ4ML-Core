@@ -1,34 +1,41 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import Layout from './components/Layout';
-import OverviewPage from './pages/OverviewPage';
-import DatasetPage from './pages/DatasetPage';
-import ExperimentPage from './pages/ExperimentPage';
-import HistoryPage from './pages/HistoryPage';
-import ResultsPage from './pages/ResultsPage';
-import AnalysisPage from './pages/AnalysisPage';
-import ComparePage from './pages/ComparePage';
-import { AppProvider } from './context/AppContext';
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import Layout from "./components/Layout";
+import { Loading } from "./components/ui";
+import { MetaProvider } from "./lib/meta";
+import Overview from "./pages/Overview";
 
-function App() {
+const Datasets = lazy(() => import("./pages/Datasets"));
+const DatasetDetail = lazy(() => import("./pages/DatasetDetail"));
+const NewExperiment = lazy(() => import("./pages/NewExperiment"));
+const Results = lazy(() => import("./pages/Results"));
+const Analysis = lazy(() => import("./pages/Analysis"));
+const History = lazy(() => import("./pages/History"));
+const Compare = lazy(() => import("./pages/Compare"));
+const Methodology = lazy(() => import("./pages/Methodology"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+
+export default function App() {
   return (
-    <AppProvider>
+    <MetaProvider>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Layout />}>
-            <Route index element={<OverviewPage />} />
-            <Route path="dataset" element={<DatasetPage />} />
-            <Route path="experiment" element={<ExperimentPage />} />
-            <Route path="results" element={<ResultsPage />} />
-            <Route path="analysis" element={<AnalysisPage />} />
-            <Route path="compare" element={<ComparePage />} />
-            <Route path="history" element={<HistoryPage />} />
-            {/* Fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
+        <Suspense fallback={<div className="mx-auto max-w-6xl px-6"><Loading /></div>}>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Overview />} />
+              <Route path="datasets" element={<Datasets />} />
+              <Route path="datasets/:id" element={<DatasetDetail />} />
+              <Route path="experiment/new" element={<NewExperiment />} />
+              <Route path="experiments/:id" element={<Results />} />
+              <Route path="experiments/:id/analysis" element={<Analysis />} />
+              <Route path="history" element={<History />} />
+              <Route path="compare" element={<Compare />} />
+              <Route path="methodology" element={<Methodology />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </Suspense>
       </BrowserRouter>
-    </AppProvider>
+    </MetaProvider>
   );
 }
-
-export default App;

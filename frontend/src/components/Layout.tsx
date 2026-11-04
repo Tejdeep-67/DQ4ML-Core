@@ -1,64 +1,107 @@
-import { Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Database, Activity, History, FileStack, BarChart3, LineChart } from 'lucide-react';
+import clsx from "clsx";
+import { Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useEngineStatus } from "../engine";
+import { Logo } from "./Logo";
+
+const NAV = [
+  { to: "/", label: "Overview", end: true },
+  { to: "/datasets", label: "Datasets" },
+  { to: "/experiment/new", label: "New experiment" },
+  { to: "/history", label: "History" },
+  { to: "/compare", label: "Compare" },
+  { to: "/methodology", label: "Methodology" },
+];
+
+function EngineBadge() {
+  const s = useEngineStatus();
+  const color = s.phase === "ready" ? "bg-rem" : s.phase === "error" ? "bg-bad" : "bg-warn animate-pulse";
+  const label = s.kind === "browser" ? (s.phase === "ready" ? "Python engine · in browser" : s.phase === "error" ? "Engine error" : "Starting engine") : "FastAPI backend";
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-2" title={s.message}>
+      <span className={clsx("h-1.5 w-1.5 rounded-full", color)} />
+      {label}
+    </span>
+  );
+}
+
+function EngineBanner() {
+  const s = useEngineStatus();
+  if (s.kind !== "browser" || s.phase === "ready") return null;
+  if (s.phase === "error") {
+    return (
+      <div className="border-b border-red-200 bg-red-50 px-4 py-2.5 text-center text-[13px] text-bad">
+        {s.message} <button className="ml-2 underline" onClick={() => location.reload()}>Reload</button>
+      </div>
+    );
+  }
+  return (
+    <div className="border-b border-line bg-surface/90 px-4 py-2" role="status" aria-live="polite">
+      <div className="mx-auto flex max-w-6xl items-center gap-3 text-[12.5px] text-ink-2">
+        <span className="shrink-0 font-medium">Preparing the Python engine</span>
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line-2">
+          <div className="h-full rounded-full bg-navy transition-[width] duration-500" style={{ width: `${Math.max(4, s.progress * 100)}%` }} />
+        </div>
+        <span className="hidden truncate text-muted sm:inline">{s.message}</span>
+      </div>
+    </div>
+  );
+}
 
 export default function Layout() {
-  const location = useLocation();
-
-  const navItems = [
-    { path: '/', label: 'Overview', icon: LayoutDashboard },
-    { path: '/dataset', label: 'Dataset', icon: Database },
-    { path: '/experiment', label: 'Experiment', icon: Activity },
-    { path: '/results', label: 'Results', icon: BarChart3 },
-    { path: '/compare', label: 'Compare', icon: LineChart },
-    { path: '/history', label: 'History', icon: History },
-  ];
+  const [open, setOpen] = useState(false);
+  const loc = useLocation();
+  useEffect(() => {
+    setOpen(false);
+    window.scrollTo(0, 0);
+  }, [loc.pathname]);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar */}
-      <aside className="w-64 bg-white border-r border-gray-200 flex flex-col">
-        <div className="p-6">
-          <h1 className="text-lg font-bold text-gray-900 flex items-center gap-2 tracking-tight">
-            <FileStack className="text-blue-600" />
-            DQ Research
-          </h1>
-          <p className="text-xs text-gray-500 mt-1">Data Quality Platform</p>
-        </div>
-        <nav className="flex-1 px-4 space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = location.pathname === item.path || (location.pathname.startsWith(item.path) && item.path !== '/');
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                  isActive 
-                    ? 'bg-blue-50 text-blue-700' 
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                }`}
-              >
-                <Icon size={18} className={isActive ? 'text-blue-600' : 'text-gray-400'} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-      </aside>
-
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden">
-        <header className="h-16 bg-white border-b border-gray-200 flex items-center px-8 shadow-sm z-10">
-          <h2 className="text-lg font-semibold text-gray-800">
-            {navItems.find(i => i.path === location.pathname)?.label || 'Dashboard'}
-          </h2>
-        </header>
-        <div className="flex-1 p-8 overflow-y-auto">
-          <div className="max-w-6xl mx-auto">
-            <Outlet />
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur supports-[backdrop-filter]:bg-paper/75">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6">
+          <NavLink to="/" className="flex shrink-0 items-center gap-2.5" aria-label="DQ4ML-Core home">
+            <Logo className="h-7 w-7" />
+            <span className="font-serif text-[17px] font-semibold tracking-tight text-ink">DQ4ML<span className="text-muted">-Core</span></span>
+          </NavLink>
+          <nav className="ml-4 hidden items-center gap-0.5 lg:flex" aria-label="Main">
+            {NAV.map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.end}
+                className={({ isActive }) => clsx("rounded-md px-3 py-1.5 text-[13.5px] font-medium transition-colors", isActive ? "bg-surface text-ink shadow-[0_0_0_1px_var(--color-line)]" : "text-ink-2 hover:text-ink")}>
+                {n.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <span className="hidden sm:inline-flex"><EngineBadge /></span>
+            <button className="btn-ghost -mr-2 px-2 lg:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </div>
         </div>
+        {open && (
+          <nav className="border-t border-line bg-paper px-4 pb-4 pt-2 lg:hidden" aria-label="Mobile">
+            {NAV.map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.end}
+                className={({ isActive }) => clsx("block rounded-lg px-3 py-2.5 text-[15px] font-medium", isActive ? "bg-surface text-ink" : "text-ink-2")}>
+                {n.label}
+              </NavLink>
+            ))}
+            <div className="mt-3 px-3"><EngineBadge /></div>
+          </nav>
+        )}
+        <EngineBanner />
+      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
+        <Outlet />
       </main>
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-[12.5px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <span>DQ4ML-Core · controlled data quality experiments for tabular machine learning</span>
+          <span>Major project · B.Tech CSE (Data Science), RVR &amp; JC College of Engineering</span>
+        </div>
+      </footer>
     </div>
   );
 }
