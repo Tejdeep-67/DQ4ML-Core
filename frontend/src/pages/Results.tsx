@@ -96,7 +96,7 @@ function ResultsBody({ e }: { e: Experiment }) {
                     <tr key={m} className={m === primary ? "bg-base-soft/30" : ""}>
                       <td className="whitespace-nowrap font-medium">{x.label}{m === primary && <span className="chip ml-1.5">primary</span>}<div className="text-[11px] font-normal text-muted">{x.higher_is_better ? "higher is better" : "lower is better"}</div></td>
                       {CONDITIONS.map((c) => (
-                        <td key={c} className="num text-right">{fmt(x[c])}{n > 1 && r.summary[c][m]?.std ? <div className="text-[10.5px] text-muted">± {fmt(r.summary[c][m].std, 4)}{r.summary[c][m].median !== undefined && <> · med {fmt(r.summary[c][m].median, 3)}</>}</div> : null}</td>
+                        <td key={c} className="num text-right">{fmt(x[c])}{n > 1 && r.summary[c][m]?.std ? <><div className="whitespace-nowrap text-[10.5px] text-muted">± {fmt(r.summary[c][m].std, 4)}</div>{r.summary[c][m].median !== undefined && <div className="whitespace-nowrap text-[10.5px] text-muted">med {fmt(r.summary[c][m].median, 4)}</div>}</> : null}</td>
                       ))}
                       <td className="text-right"><div className="num">{x.recovery.value !== null ? fmtPct(x.recovery.value) : "—"}</div><RecoveryBadge status={x.recovery.status} className="mt-0.5" /></td>
                     </tr>
