@@ -370,6 +370,7 @@ def _aggregate(cfg, runs):
             vals = [v for v in vals if v is not None]
             if vals:
                 agg[cond][m] = {"mean": float(np.mean(vals)), "std": float(np.std(vals, ddof=1)) if len(vals) > 1 else 0.0,
+                                "median": float(np.median(vals)),
                                 "min": float(np.min(vals)), "max": float(np.max(vals)), "n": len(vals)}
             else:
                 agg[cond][m] = {"mean": None, "std": None, "n": 0}

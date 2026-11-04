@@ -205,7 +205,7 @@ export interface ExperimentResult {
   corruption: Record<string, unknown>;
   remediation: Record<string, unknown>;
   conditions: Record<Condition, ConditionEval>;
-  summary: Record<Condition, Record<string, { mean: number | null; std: number | null; min?: number; max?: number; n: number }>>;
+  summary: Record<Condition, Record<string, { mean: number | null; std: number | null; median?: number; min?: number; max?: number; n: number }>>;
   comparison: Record<string, MetricComparison>;
   comparison_run1: Record<string, MetricComparison>;
   statistics: {

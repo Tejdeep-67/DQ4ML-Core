@@ -27,6 +27,16 @@ def test_same_config_same_results(service, cls_dataset):
     assert _strip(c)["runs"][0]["test_fingerprint"] != _strip(a)["runs"][0]["test_fingerprint"]
 
 
+def test_summary_reports_median_next_to_mean(service, cls_dataset):
+    # one unusual split can dominate a mean (seen with OLS on California housing); the median is kept too
+    r = service.run("ws", base_cfg(cls_dataset["id"], repeats=3))["result"]
+    for cond in ("baseline", "corrupted", "remediated"):
+        s = r["summary"][cond]["f1"]
+        vals = [run["metrics"][cond]["f1"] for run in r["runs"]]
+        assert s["median"] == pytest.approx(float(np.median(vals)))
+        assert s["min"] <= s["median"] <= s["max"]
+
+
 def test_all_conditions_share_the_clean_test_set(service, cls_dataset):
     r = service.run("ws", base_cfg(cls_dataset["id"], corruption={"severity": "high"}))["result"]
     n_test = r["split"]["test_rows"]

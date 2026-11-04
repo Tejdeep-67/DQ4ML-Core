@@ -62,7 +62,7 @@ function ResultsBody({ e }: { e: Experiment }) {
               <div className="flex items-center gap-2 text-[13px] font-semibold text-ink"><ConditionDot c={c} />{CONDITION_LABEL[c]}</div>
               <div className="mt-0.5 text-[12px] text-muted">{CONDITION_HINT[c]}</div>
               <div className="num mt-3 text-[1.9rem] leading-none text-ink">{fmt(s?.mean, 4)}</div>
-              <div className="mt-1.5 text-[12px] text-muted">{pc.label}{n > 1 && s?.std !== null ? <> · mean ± {fmt(s.std, 4)} over {n} runs</> : null}</div>
+              <div className="mt-1.5 text-[12px] text-muted">{pc.label}{n > 1 && s?.std !== null ? <> · mean ± {fmt(s.std, 4)} over {n} runs{s.median !== undefined && <>, median {fmt(s.median, 4)}</>}</> : null}</div>
               {c !== "baseline" && (
                 <div className="mt-2 text-[12.5px]">vs baseline <Delta v={c === "corrupted" ? pc.corrupted_minus_baseline : pc.remediated_minus_baseline} higher={pc.higher_is_better} /></div>
               )}
@@ -81,6 +81,7 @@ function ResultsBody({ e }: { e: Experiment }) {
       </div>
 
       <LossRecoveryStrip c={pc} />
+      <SkewNotice e={e} />
 
       <Card title="All metrics" subtitle={`${n > 1 ? `Mean over ${n} runs with different seeds` : "Single run"}; evaluated on the same clean test rows (${fmtInt(r.split.test_rows)} rows, fingerprint ${r.split.test_fingerprint.slice(0, 10)})`} actions={<ConditionLegend />}>
         <div className="space-y-6">
@@ -95,7 +96,7 @@ function ResultsBody({ e }: { e: Experiment }) {
                     <tr key={m} className={m === primary ? "bg-base-soft/30" : ""}>
                       <td className="whitespace-nowrap font-medium">{x.label}{m === primary && <span className="chip ml-1.5">primary</span>}<div className="text-[11px] font-normal text-muted">{x.higher_is_better ? "higher is better" : "lower is better"}</div></td>
                       {CONDITIONS.map((c) => (
-                        <td key={c} className="num text-right">{fmt(x[c])}{n > 1 && r.summary[c][m]?.std ? <div className="text-[10.5px] text-muted">± {fmt(r.summary[c][m].std, 4)}</div> : null}</td>
+                        <td key={c} className="num text-right">{fmt(x[c])}{n > 1 && r.summary[c][m]?.std ? <div className="text-[10.5px] text-muted">± {fmt(r.summary[c][m].std, 4)}{r.summary[c][m].median !== undefined && <> · med {fmt(r.summary[c][m].median, 3)}</>}</div> : null}</td>
                       ))}
                       <td className="text-right"><div className="num">{x.recovery.value !== null ? fmtPct(x.recovery.value) : "—"}</div><RecoveryBadge status={x.recovery.status} className="mt-0.5" /></td>
                     </tr>
@@ -134,6 +135,25 @@ function ResultsBody({ e }: { e: Experiment }) {
         They do not show that a remediation technique is better in general.
       </p>
     </div>
+  );
+}
+
+function SkewNotice({ e }: { e: Experiment }) {
+  const r = e.result!;
+  const pm = r.primary_metric;
+  if (e.repeats < 3) return null;
+  const odd = CONDITIONS.filter((c) => {
+    const s = r.summary[c][pm];
+    if (s?.mean === null || s?.median === undefined || !s.std) return false;
+    const scale = Math.max(Math.abs(s.median), 1e-9);
+    return Math.abs(s.mean - s.median) / scale > 0.25;
+  });
+  if (!odd.length) return null;
+  return (
+    <Notice tone="warn">
+      For {odd.map((c) => CONDITION_LABEL[c]).join(", ")} the mean {r.comparison[pm].label} is far from the median across runs, so one or two runs
+      behaved very differently (for example an unusual test row that a linear model extrapolates badly). Check the per-run chart before drawing conclusions.
+    </Notice>
   );
 }
 
