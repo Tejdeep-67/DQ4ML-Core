@@ -68,7 +68,7 @@ npm run build                        # bundles Pyodide + the dq4ml package, then
 npm run preview                      # http://localhost:4173, no Python server needed
 ```
 
-`npm run build` downloads the Pyodide packages once (about 30 MB, hash-checked) into
+`npm run build` downloads the Pyodide packages once (about 44 MB, hash-checked) into
 `public/pyodide/`. Deployment settings are in [`netlify.toml`](netlify.toml).
 
 ## Tests
@@ -84,8 +84,16 @@ python scripts/cross_engine_check.py  # after test:engine: same experiment in CP
 
 ## Benchmark
 
-`scripts/run_benchmark.py` runs a grid of experiments on the bundled public datasets.
-The results we actually obtained, with the exact settings, are in
+`scripts/run_benchmark.py` runs a grid of experiments on the bundled public datasets and
+`scripts/summarize_benchmark.py` turns them into tables and figures (needs `pip install matplotlib`):
+
+```bash
+python scripts/run_benchmark.py --out documentation/results --repeats 7 --workers 8
+MPLBACKEND=Agg python scripts/summarize_benchmark.py documentation/results
+```
+
+Our run: 252 configurations × 7 runs (184 completed, 68 refused by the engine's data-loss
+guards, 0 failed), about 3.2 CPU-hours. The results, with the exact settings, are in
 [`documentation/results`](documentation/results/README.md) and discussed in the
 [report](documentation/report.md#19-results-and-discussion).
 

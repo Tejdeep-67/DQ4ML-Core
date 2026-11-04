@@ -7,7 +7,7 @@ the only difference is where the Python code runs.
 ## 1. Open the platform
 
 No registration. On the hosted site the header shows **Starting engine** with a progress
-bar while the Python runtime loads (about 30 MB the first time, cached afterwards). When
+bar while the Python runtime loads (about 44 MB of files the first time, cached afterwards). When
 the badge reads **Python engine · in browser** you can start. On a local install with the
 FastAPI backend the badge reads **FastAPI backend**.
 

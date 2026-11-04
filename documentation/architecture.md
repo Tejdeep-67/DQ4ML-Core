@@ -206,8 +206,8 @@ for another workspace's id returns 404. There are no shared or public records.
 ## 4. REST API
 
 All routes are under `/api`. Errors are JSON: `{"error": {"code", "message", "details?"}}`
-with status 400 (bad input), 404 (unknown id), 413 (file too large) or 422 (schema
-validation). Interactive docs: `http://127.0.0.1:8000/docs` when the server runs.
+with status 400 (bad input, including files over the size limit), 404 (unknown id), 422 (request
+schema validation) or 500 (unexpected error, logged). Interactive docs: `http://127.0.0.1:8000/docs` when the server runs.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -268,8 +268,9 @@ validation). Interactive docs: `http://127.0.0.1:8000/docs` when the server runs
 At runtime `worker.ts` loads Pyodide, installs those packages, unpacks the engine,
 mounts IndexedDB and creates `dq4ml.rpc.Rpc`. The page calls methods by name; each
 call returns JSON. Requests are processed one at a time. A Web Lock makes sure only
-one tab owns the local database. First load downloads about 30 MB (cached by the
-browser afterwards); start-up took 9–12 s in our headless Chromium runs.
+one tab owns the local database. The runtime and packages are about 44 MB of files
+(cached by the browser after the first visit); start-up took 11–13 s in our headless
+Chromium runs against the live site.
 
 `frontend/scripts/test-engine.mjs` runs the same bundle in Node and checks a full
 experiment, regression run, history and reload.
