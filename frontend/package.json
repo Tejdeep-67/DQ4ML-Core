@@ -1,36 +1,41 @@
 {
-  "name": "frontend",
+  "name": "dq4ml-core-frontend",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
+    "engine": "node scripts/build-engine.mjs",
+    "build": "node scripts/build-engine.mjs && tsc -b && vite build",
+    "build:server": "tsc -b && vite build --mode server",
+    "preview": "vite preview",
+    "lint": "oxlint src",
+    "test": "vitest run",
+    "test:engine": "node scripts/test-engine.mjs"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.3.3",
-    "axios": "^1.20.0",
+    "@fontsource-variable/inter": "^5.2.5",
+    "@fontsource-variable/jetbrains-mono": "^5.2.5",
+    "@fontsource-variable/source-serif-4": "^5.2.5",
     "clsx": "^2.1.1",
     "lucide-react": "^1.47.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-dropzone": "^20.1.2",
     "react-router-dom": "^7.18.4",
-    "recharts": "^3.10.1",
-    "tailwind-merge": "^3.7.0"
+    "recharts": "^3.10.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
-    "autoprefixer": "^10.6.1",
+    "fflate": "^0.8.2",
     "oxlint": "^1.81.0",
-    "postcss": "^8.5.28",
+    "pyodide": "0.29.5",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.2",
-    "vite": "^8.3.0"
+    "vite": "^8.3.0",
+    "vitest": "^5.1.0"
   }
 }

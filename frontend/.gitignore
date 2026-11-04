@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# built by scripts/build-engine.mjs
+public/pyodide/
+public/engine/
+public/samples/
+.engine-test-result.json
