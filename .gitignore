@@ -8,3 +8,6 @@ frontend/dist/
 platform_core/experiments.db
 platform_core/uploads/
 references/DQ4AI-main/
+backend/data/
+*.sqlite
+.pytest_cache/
