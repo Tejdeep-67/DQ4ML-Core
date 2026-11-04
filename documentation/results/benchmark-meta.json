@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-11-04T09:41:12Z",
+  "repeats": 7,
+  "seed": 42,
+  "experiments": 252,
+  "failed": 0,
+  "refused": 68,
+  "wall_seconds": 2453.2,
+  "versions": {
+    "dq4ml": "1.0.0",
+    "python": "3.11.16",
+    "numpy": "2.2.5",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.7.0",
+    "scipy": "1.14.1",
+    "imbalanced-learn": "0.14.0",
+    "runtime": "cpython (Linux)"
+  },
+  "plan": {
+    "breast_cancer": {
+      "models": [
+        "logistic_regression",
+        "random_forest"
+      ],
+      "issues": [
+        "missing",
+        "outliers",
+        "imbalance"
+      ]
+    },
+    "adult": {
+      "models": [
+        "logistic_regression",
+        "random_forest"
+      ],
+      "issues": [
+        "missing",
+        "outliers",
+        "imbalance"
+      ]
+    },
+    "wine_red": {
+      "models": [
+        "linear_regression",
+        "random_forest_regressor"
+      ],
+      "issues": [
+        "missing",
+        "outliers"
+      ]
+    },
+    "california": {
+      "models": [
+        "linear_regression",
+        "random_forest_regressor"
+      ],
+      "issues": [
+        "missing",
+        "outliers"
+      ]
+    }
+  },
+  "severities": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "rf_params": {
+    "n_estimators": 100
+  },
+  "test_size": 0.2
+}
