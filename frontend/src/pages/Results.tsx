@@ -156,6 +156,7 @@ function MetricChartBlock({ e }: { e: Experiment }) {
 
 function LossRecoveryStrip({ c }: { c: MetricComparison }) {
   if (c.baseline === null || c.corrupted === null || c.remediated === null) return null;
+  const base = c.baseline;
   const vals = [c.baseline, c.corrupted, c.remediated];
   const lo = Math.min(...vals), hi = Math.max(...vals);
   const pad = (hi - lo) * 0.12 || Math.abs(hi) * 0.01 || 0.01;
@@ -174,9 +175,9 @@ function LossRecoveryStrip({ c }: { c: MetricComparison }) {
             <span className="inline-flex items-center gap-1.5 text-ink-2"><ConditionDot c={k} />{CONDITION_LABEL[k]}</span>
             <div className="relative h-3">
               <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-line" />
-              <div className="absolute top-1/2 h-px -translate-y-1/2" style={{ left: `min(${pos(c.baseline)}, ${pos(c[k] as number)})`, right: `calc(100% - max(${pos(c.baseline)}, ${pos(c[k] as number)}))`, background: CONDITION_COLOR[k], opacity: 0.45, height: 3 }} />
+              <div className="absolute top-1/2 h-px -translate-y-1/2" style={{ left: `min(${pos(base)}, ${pos(c[k] as number)})`, right: `calc(100% - max(${pos(base)}, ${pos(c[k] as number)}))`, background: CONDITION_COLOR[k], opacity: 0.45, height: 3 }} />
               <div className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow" style={{ left: pos(c[k] as number), background: CONDITION_COLOR[k] }} />
-              {k !== "baseline" && <div className="absolute top-1/2 h-4 w-px -translate-y-1/2 bg-base/40" style={{ left: pos(c.baseline) }} />}
+              {k !== "baseline" && <div className="absolute top-1/2 h-4 w-px -translate-y-1/2 bg-base/40" style={{ left: pos(base) }} />}
             </div>
             <span className="num text-right text-ink">{fmt(c[k], 4)}</span>
           </div>

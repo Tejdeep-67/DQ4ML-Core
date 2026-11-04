@@ -19,7 +19,7 @@ export function PageHeader({ eyebrow, title, children, actions }: { eyebrow?: Re
 
 export function Card({ title, subtitle, actions, children, className, pad = true }: { title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
-    <section className={clsx("card", className)}>
+    <section className={clsx("card min-w-0", className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line-2 px-5 py-4 sm:px-6">
           <div className="min-w-0">
