@@ -123,7 +123,13 @@ class Service:
         return [self._dataset_dict(r, include_schema=False) for r in self.store.list_datasets(clean_workspace(workspace))]
 
     def get_dataset(self, workspace, ds_id):
-        return self._dataset_dict(self.store.get_dataset(clean_workspace(workspace), ds_id))
+        row = self.store.get_dataset(clean_workspace(workspace), ds_id)
+        out = self._dataset_dict(row)
+        out["target_analysis"] = None
+        if row.target:
+            # re-derive the target check so a reopened (or refreshed) dataset page shows the same verdict
+            out["target_analysis"] = analyze_target(self._df(row), out["schema"], row.target, row.task_type, self.limits)
+        return jsonsafe(out)
 
     def preview(self, workspace, ds_id, rows=20):
         row = self.store.get_dataset(clean_workspace(workspace), ds_id)

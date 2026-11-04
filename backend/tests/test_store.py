@@ -23,6 +23,16 @@ def test_results_persist_across_restarts(tmp_path, cls_df):
     assert s2.get_dataset("ws", ds["id"])["target"] == "label"
 
 
+def test_reopened_dataset_keeps_target_check(service, cls_dataset, cls_df):
+    # a refreshed dataset page must show the same target verdict as right after confirming it
+    again = service.get_dataset("ws", cls_dataset["id"])
+    assert again["target_analysis"]["valid"] is True
+    assert again["target_analysis"]["task_type"] == "classification"
+    assert again["target_analysis"] == cls_dataset["target_analysis"]
+    fresh = service.upload("ws", "n.csv", to_csv_bytes(cls_df))
+    assert service.get_dataset("ws", fresh["id"])["target_analysis"] is None
+
+
 def test_history_filters_search_and_delete(service, cls_dataset, reg_dataset):
     a = service.run("ws", base_cfg(cls_dataset["id"], label="median run"))
     b = service.run("ws", base_cfg(cls_dataset["id"], remediation={"method": "knn"}))
