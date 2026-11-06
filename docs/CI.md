@@ -30,7 +30,7 @@ What it does: installs the package from the action's own checkout, runs `dq4ml c
 
 Inputs: `file` (required), `target`, `reference`, `fail-under`, `fail-on`, `plugin` (comma-separated), `skip`, `fast`, `config`, `python-version`, `upload-report`, `report-dir`.
 
-The repository's own [`data-quality.yml`](../.github/workflows/data-quality.yml) uses the action on the bundled Breast Cancer sample, and [`ci.yml`](../.github/workflows/ci.yml) runs the test suites.
+Ready-made workflows live in [`docs/examples/workflows/`](examples/workflows/): `data-quality.yml` runs the action on the bundled Breast Cancer sample and `ci.yml` runs the test suites. They are kept here rather than in `.github/workflows/` because the access token used to publish this repository could not create workflow files; copy them to `.github/workflows/` (GitHub web UI: Add file > Create new file) to switch them on.
 
 ## Without the action
 

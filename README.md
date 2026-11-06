@@ -49,9 +49,9 @@ pipe = make_pipeline(DataQualityGate(fail_under=70, on_fail="raise"), preprocess
 | [docs/CI.md](docs/CI.md) | GitHub Action and other CI |
 | [docs/BENCHMARK.md](docs/BENCHMARK.md) | method, results and limitations on 7 public datasets |
 
-**What is verified, and what is not.** The 41 library tests, the 83 experiment-engine tests, the frontend tests and a real-Chromium
+**What is verified, and what is not.** The 42 library tests, the 83 experiment-engine tests, the frontend tests and a real-Chromium
 check of the dashboard pass (commands below). The benchmark numbers are measured by the scripts in this repository; the checks were designed while looking at
-the same datasets, so they are not a hold-out estimate (BENCHMARK.md section 11). The GitHub workflows are included; see "Verification status" at the end of this file for whether they have run on GitHub.
+the same datasets, so they are not a hold-out estimate (BENCHMARK.md section 11). The GitHub Action (`action.yml`) and its example workflows were only run locally (the action's shell step executed against the CLI by `scripts/test_action_step.py`); they have **not** run on GitHub yet, see [docs/CI.md](docs/CI.md).
 
 ## Experiments
 
@@ -123,8 +123,9 @@ npm run preview                      # http://localhost:4173, no Python server n
 ## Tests
 
 ```bash
-cd backend && python -m pytest tests_quality -c /dev/null --rootdir=.   # 41 tests of the quality library (core dependencies only)
+cd backend && python -m pytest tests_quality -c /dev/null --rootdir=.   # 42 tests of the quality library (core dependencies only)
 python scripts/test_dashboard.py       # real Chromium: report page, filters, compare, phone width (needs playwright)
+python scripts/test_action_step.py     # runs action.yml's shell step against the CLI (needs pyyaml)
 cd backend && pytest                  # 83 tests: upload, profiling, corruption, remediation,
                                       # evaluation, leakage, reproducibility, stats, SHAP, storage, API
 cd frontend && npm test               # 10 unit tests (formatting, REST client)

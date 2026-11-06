@@ -221,6 +221,7 @@ def available_checks() -> list[Check]:
 
 
 _BUILTIN_LOADED = False
+_LOADED_PLUGIN_FILES: set[str] = set()
 
 
 def _ensure_builtin() -> None:
@@ -263,6 +264,10 @@ def load_plugin(spec: str) -> list[str]:
     if spec.endswith(".py") or p.exists():
         if not p.exists():
             raise DQ4MLError(f"plugin file not found: {spec}")
+        key = str(p.resolve())
+        if key in _LOADED_PLUGIN_FILES:
+            return []  # loading the same file twice must not re-register its checks
+        _LOADED_PLUGIN_FILES.add(key)
         modname = "dq4ml_plugin_" + re.sub(r"\W", "_", p.stem)
         s = importlib.util.spec_from_file_location(modname, p)
         if s is None or s.loader is None:

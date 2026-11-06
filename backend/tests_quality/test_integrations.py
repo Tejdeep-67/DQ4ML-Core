@@ -255,3 +255,13 @@ def test_hosted_dashboard_copy_is_in_sync_with_the_packaged_page():
     for s in idx:
         rep = json.loads((hosted.parent / "samples" / s["file"]).read_text())
         assert rep["schema"] == "dq4ml.report/1"
+
+
+def test_loading_the_same_plugin_file_twice_is_harmless(tmp_path):
+    f = tmp_path / "twice.py"
+    f.write_text("from dq4ml.quality import check\n@check('twice_check', dimension='custom')\ndef twice_check(ctx):\n    return []\n")
+    try:
+        assert load_plugin(str(f)) == ["twice_check"]
+        assert load_plugin(str(f)) == []
+    finally:
+        unregister("twice_check")
