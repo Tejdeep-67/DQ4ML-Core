@@ -1,0 +1,132 @@
+name: "DQ4ML data quality gate"
+description: "Check a dataset for missing values, duplicates, outliers, label errors, leakage and drift. Fails the job when the quality score or severity gate is not met, and writes a report."
+author: "Tejdeep"
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  file:
+    description: "Path to the data file (CSV, TSV, JSON lines or Parquet)."
+    required: true
+  target:
+    description: "Target (label) column. Enables label, balance and leakage checks."
+    required: false
+    default: ""
+  reference:
+    description: "Reference file (for example the training set) for drift checks."
+    required: false
+    default: ""
+  fail-under:
+    description: "Fail when the overall score is below this number (0-100). Empty = never fail on score."
+    required: false
+    default: ""
+  fail-on:
+    description: "Fail when any issue of this severity or worse exists: error or warning. Empty = never."
+    required: false
+    default: ""
+  plugin:
+    description: "Comma-separated plugin files or modules that register custom checks."
+    required: false
+    default: ""
+  skip:
+    description: "Comma-separated check names to skip."
+    required: false
+    default: ""
+  fast:
+    description: "Skip the model-based checks (label errors, target leakage, adversarial drift): true or false."
+    required: false
+    default: "false"
+  config:
+    description: "Path to a dq4ml.toml config file."
+    required: false
+    default: ""
+  python-version:
+    description: "Python version to set up."
+    required: false
+    default: "3.12"
+  upload-report:
+    description: "Upload the reports as a workflow artifact: true or false."
+    required: false
+    default: "true"
+  report-dir:
+    description: "Directory the reports are written to."
+    required: false
+    default: "dq4ml-report"
+
+outputs:
+  score:
+    description: "Overall quality score (0-100)."
+    value: ${{ steps.check.outputs.score }}
+  grade:
+    description: "Letter grade A-F."
+    value: ${{ steps.check.outputs.grade }}
+  errors:
+    description: "Number of error-level issues."
+    value: ${{ steps.check.outputs.errors }}
+  warnings:
+    description: "Number of warning-level issues."
+    value: ${{ steps.check.outputs.warnings }}
+  report-dir:
+    description: "Directory containing report.json, report.md and report.html."
+    value: ${{ inputs.report-dir }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install dq4ml
+      shell: bash
+      run: python -m pip install --quiet "${{ github.action_path }}/backend"
+
+    - name: Run data quality checks
+      id: check
+      shell: bash
+      env:
+        IN_FILE: ${{ inputs.file }}
+        IN_TARGET: ${{ inputs.target }}
+        IN_REFERENCE: ${{ inputs.reference }}
+        IN_FAIL_UNDER: ${{ inputs.fail-under }}
+        IN_FAIL_ON: ${{ inputs.fail-on }}
+        IN_PLUGIN: ${{ inputs.plugin }}
+        IN_SKIP: ${{ inputs.skip }}
+        IN_FAST: ${{ inputs.fast }}
+        IN_CONFIG: ${{ inputs.config }}
+        IN_DIR: ${{ inputs.report-dir }}
+      run: |
+        args=(check "$IN_FILE" --format json,md,html --out "$IN_DIR" --github)
+        [ -n "$IN_TARGET" ] && args+=(--target "$IN_TARGET")
+        [ -n "$IN_REFERENCE" ] && args+=(--reference "$IN_REFERENCE")
+        [ -n "$IN_FAIL_UNDER" ] && args+=(--fail-under "$IN_FAIL_UNDER")
+        [ -n "$IN_FAIL_ON" ] && args+=(--fail-on "$IN_FAIL_ON")
+        [ -n "$IN_SKIP" ] && args+=(--skip "$IN_SKIP")
+        [ -n "$IN_CONFIG" ] && args+=(--config "$IN_CONFIG")
+        [ "$IN_FAST" = "true" ] && args+=(--fast)
+        if [ -n "$IN_PLUGIN" ]; then
+          IFS=',' read -ra plugins <<< "$IN_PLUGIN"
+          for p in "${plugins[@]}"; do args+=(--plugin "$(echo "$p" | xargs)"); done
+        fi
+        set +e
+        dq4ml "${args[@]}"
+        code=$?
+        set -e
+        echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Upload report
+      if: always() && inputs.upload-report == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: dq4ml-report
+        path: ${{ inputs.report-dir }}
+        if-no-files-found: ignore
+
+    - name: Apply the quality gate
+      if: steps.check.outputs.exit_code != '0'
+      shell: bash
+      run: |
+        echo "::error title=dq4ml::data quality gate failed (exit code ${{ steps.check.outputs.exit_code }}); see the job summary and the dq4ml-report artifact"
+        exit ${{ steps.check.outputs.exit_code }}

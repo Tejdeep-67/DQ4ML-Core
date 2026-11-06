@@ -123,7 +123,7 @@ class DataQualityGate(BaseEstimator, TransformerMixin):
         if self.check_drift and getattr(self, "reference_", None) is not None:
             df, _ = self._frame(X)
             if len(df) >= 50:
-                rep = analyze(df, None, reference=self.reference_, checks=["drift"], seed=self.seed, name="new data")
+                rep = analyze(df, None, reference=self.reference_, checks=["drift"], seed=self.seed, name="new data", fast=self.fast)
                 self.last_drift_report_ = rep
                 dscore = rep.dimensions.get("drift")
                 if dscore is not None and dscore < self.drift_threshold and self.on_fail != "ignore":

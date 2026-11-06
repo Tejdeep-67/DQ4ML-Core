@@ -1,0 +1,23 @@
+# Dogfooding: the action checks the public Breast Cancer Wisconsin sample that ships in this repo.
+name: Data quality gate
+
+on:
+  push:
+    paths: ["data/**", "action.yml", "backend/dq4ml/quality/**"]
+  pull_request:
+    paths: ["data/**", "action.yml", "backend/dq4ml/quality/**"]
+  workflow_dispatch:
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the breast cancer sample (must stay above 85)
+        id: dq
+        uses: ./
+        with:
+          file: data/samples/breast_cancer_wisconsin.csv
+          target: diagnosis
+          fail-under: "85"
+      - run: echo "score ${{ steps.dq.outputs.score }} grade ${{ steps.dq.outputs.grade }}"

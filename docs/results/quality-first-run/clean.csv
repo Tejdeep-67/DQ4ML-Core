@@ -1,0 +1,27 @@
+dataset,rows,columns,score,check,column,severity,count,fraction,message
+adult_income,10000,15,91.44,class_balance,income,warning,2410,0.241,imbalanced classes: '<=50K' is 3.1x more frequent than '>50K' (minority 24.1%)
+adult_income,10000,15,91.44,label_errors,income,warning,435,0.0435,"435 rows (4.3%) have a label that a cross-validated model confidently disagrees with; review the top-ranked ones, an upper-bound estimate of label noise"
+adult_income,10000,15,91.44,duplicates,,warning,4,0.0004,4 rows (0.04%) repeat an earlier row exactly
+adult_income,10000,15,91.44,disguised_missing,native_country,warning,172,0.0172,172 values are placeholders for 'no value' ('?')
+adult_income,10000,15,91.44,disguised_missing,occupation,warning,578,0.0578,578 values are placeholders for 'no value' ('?')
+adult_income,10000,15,91.44,disguised_missing,workclass,warning,573,0.0573,573 values are placeholders for 'no value' ('?')
+adult_income,10000,15,91.44,__summary__,,B,10,,"{""completeness"": 96.47, ""uniqueness"": 99.8, ""validity"": 99.32, ""balance"": 75.09, ""label_quality"": 78.25, ""leakage"": 100.0, ""drift"": null, ""custom"": null}"
+breast_cancer,569,31,94.52,__summary__,,B,16,,"{""completeness"": 100.0, ""uniqueness"": 100.0, ""validity"": 81.49, ""balance"": 100.0, ""label_quality"": 93.85, ""leakage"": 100.0, ""drift"": null, ""custom"": null}"
+wine_quality_red,1599,12,58.03,label_errors,quality,error,396,0.247655,"396 rows (24.8%) have a label that a cross-validated model confidently disagrees with; review the top-ranked ones, an upper-bound estimate of label noise"
+wine_quality_red,1599,12,58.03,class_balance,quality,error,10,0.006254,imbalanced classes: '5' is 68.1x more frequent than '3' (minority 0.6%)
+wine_quality_red,1599,12,58.03,duplicates,,error,240,0.150094,240 rows (15.0%) repeat an earlier row exactly
+wine_quality_red,1599,12,58.03,outliers,chlorides,warning,32,0.020013,"32 extreme values (2.0%): outside [0.02727, 0.231] (3 IQR fences, log scale)"
+wine_quality_red,1599,12,58.03,__summary__,,D,9,,"{""completeness"": 100.0, ""uniqueness"": 24.95, ""validity"": 94.48, ""balance"": 8.34, ""label_quality"": 0.0, ""leakage"": 100.0, ""drift"": null, ""custom"": null}"
+credit_g,1000,21,68.97,label_errors,class,error,191,0.191,"191 rows (19.1%) have a label that a cross-validated model confidently disagrees with; review the top-ranked ones, an upper-bound estimate of label noise"
+credit_g,1000,21,68.97,disguised_missing,,warning,2317,0.110333,2317 cells (11.0%) hold placeholders instead of empty cells; pandas does not see them as missing
+credit_g,1000,21,68.97,disguised_missing,other_parties,warning,907,0.907,907 values are placeholders for 'no value' ('none')
+credit_g,1000,21,68.97,disguised_missing,other_payment_plans,warning,814,0.814,814 values are placeholders for 'no value' ('none')
+credit_g,1000,21,68.97,disguised_missing,own_telephone,warning,596,0.596,596 values are placeholders for 'no value' ('none')
+credit_g,1000,21,68.97,__summary__,,D,5,,"{""completeness"": 55.87, ""uniqueness"": 100.0, ""validity"": 100.0, ""balance"": 100.0, ""label_quality"": 4.5, ""leakage"": 100.0, ""drift"": null, ""custom"": null}"
+pima_diabetes,768,9,76.56,label_errors,class,error,147,0.191406,"147 rows (19.1%) have a label that a cross-validated model confidently disagrees with; review the top-ranked ones, an upper-bound estimate of label noise"
+pima_diabetes,768,9,76.56,outliers,,warning,45,0.058594,45 rows (5.9%) contain at least one extreme value
+pima_diabetes,768,9,76.56,outliers,pres,warning,35,0.045573,"35 extreme values (4.6%): outside [8, 134] (3 IQR fences, raw scale)"
+pima_diabetes,768,9,76.56,__summary__,,C,5,,"{""completeness"": 100.0, ""uniqueness"": 100.0, ""validity"": 90.23, ""balance"": 100.0, ""label_quality"": 4.3, ""leakage"": 100.0, ""drift"": null, ""custom"": null}"
+california_housing,5000,9,98.79,outliers,AveBedrms,warning,134,0.0268,"134 extreme values (2.7%): outside [0.7453, 1.484] (3 IQR fences, log scale)"
+california_housing,5000,9,98.79,__summary__,,A,5,,"{""completeness"": 100.0, ""uniqueness"": 100.0, ""validity"": 94.57, ""balance"": 100.0, ""label_quality"": 100.0, ""leakage"": 100.0, ""drift"": null, ""custom"": null}"
+diabetes_progression,442,11,100.0,__summary__,,A,0,,"{""completeness"": 100.0, ""uniqueness"": 100.0, ""validity"": 100.0, ""balance"": 100.0, ""label_quality"": 100.0, ""leakage"": 100.0, ""drift"": null, ""custom"": null}"

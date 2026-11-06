@@ -243,3 +243,16 @@ def test_datetime_bool_and_object_columns_do_not_crash():
                        "txt": rng.choice(["a", "b", None], n), "num": rng.normal(size=n), "y": rng.choice(["p", "q"], n)})
     rep = analyze(df, "y")
     assert not [c for c in rep.data["checks"] if c["status"] == "failed"], rep.data["checks"]
+
+
+def test_sentinel_in_low_cardinality_column_and_weak_tokens_are_notes(clean_df):
+    df = clean_df.copy()
+    df["grade"] = np.random.default_rng(0).integers(1, 5, len(df)).astype(float)
+    df.loc[:19, "grade"] = 9999
+    df["other"] = np.where(np.arange(len(df)) % 3 == 0, "none", "yes")   # a legitimate category named "none"
+    rep = analyze(df, "label", checks=["disguised_missing"])
+    g = [i for i in rep.issues if i["column"] == "grade"][0]
+    assert g["count"] == 20 and g["severity"] == "warning"
+    o = [i for i in rep.issues if i["column"] == "other"][0]
+    assert o["severity"] == "info" and o["penalty"] == 0
+    assert rep.dimensions["completeness"] > 95

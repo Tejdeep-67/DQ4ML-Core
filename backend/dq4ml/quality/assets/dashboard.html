@@ -88,8 +88,7 @@ function addReports(list, source){
     try { const r = validate(item); reports.push({report:r, label:(r.dataset.name||"dataset") + " (" + (r.created_at||"").slice(0,16).replace("T"," ") + ")", source}); remember(r); }
     catch(e){ errs.push(e.message); }
   }
-  if (reports.length) current = Math.min(reports.length-1, Math.max(0, reports.length - list.length + 0));
-  render(errs);
+  return errs;
 }
 // -- history (localStorage only) -------------------------------------------------------
 function remember(r){
@@ -244,8 +243,10 @@ async function readFiles(files){
     try { const j = JSON.parse(await f.text()); (Array.isArray(j) ? j : [j]).forEach(x => out.push(x)); }
     catch(e){ errs.push(f.name + ": not valid JSON"); }
   }
-  const before = reports.length; addReports(out, "file");
-  if (reports.length > before) current = before; render(errs);
+  const before = reports.length;
+  errs.push(...addReports(out, "file"));
+  if (reports.length > before) { current = before; compareWith = ""; }
+  render(errs);
 }
 $("#open").addEventListener("click", () => $("#file").click());
 $("#file").addEventListener("change", e => { readFiles([...e.target.files]); e.target.value = ""; });
@@ -255,11 +256,11 @@ for (const ev of ["dragleave","drop"]) document.addEventListener(ev, e => { e.pr
 document.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) readFiles([...e.dataTransfer.files]); });
 $("#samples").addEventListener("change", async e => {
   const url = e.target.value; if (!url) return; e.target.value = "";
-  try { const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status); const before = reports.length; addReports([await r.json()], "sample"); current = before; render(); }
+  try { const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status); const before = reports.length; const errs = addReports([await r.json()], "sample"); current = before; render(errs); }
   catch(err){ render(["Could not load the sample report: " + err.message]); }
 });
 (async function init(){
-  if (EMBEDDED){ reports = []; addReports(EMBEDDED, "embedded"); current = 0; render(); return; }
+  if (EMBEDDED){ reports = []; const errs = addReports(EMBEDDED, "embedded"); current = 0; render(errs); return; }
   render();
   try{
     const r = await fetch("samples/index.json", {cache:"no-cache"}); if (!r.ok) return;
@@ -268,7 +269,7 @@ $("#samples").addEventListener("change", async e => {
     sel.style.display = "";
     const h = new URLSearchParams(location.search).get("sample") || (idx[0] && idx[0].file.replace(/\.json$/,""));
     const first = idx.find(s => s.file.replace(/\.json$/,"") === h) || idx[0];
-    if (first){ const rr = await fetch("samples/"+first.file); if (rr.ok){ addReports([await rr.json()], "sample"); current = 0; render(); } }
+    if (first){ const rr = await fetch("samples/"+first.file); if (rr.ok){ const errs = addReports([await rr.json()], "sample"); current = 0; render(errs); } }
   }catch(e){ /* no samples hosted next to this page */ }
 })();
 </script>

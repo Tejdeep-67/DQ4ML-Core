@@ -1,18 +1,67 @@
 # DQ4ML-Core
 
-**Controlled data quality experiments for tabular machine learning.**
+**A data quality platform for machine learning on tabular data.** Two halves that share one engine and one site:
+
+1. **Quality checks (new in 1.1)** - find what is wrong with a dataset *before* a model trains on it: missing and disguised-missing values,
+   duplicates, outliers, wrong types, label errors, target leakage, train/test drift. A transparent 0-100 score, JSON/Markdown/HTML reports, a
+   **CLI**, a **scikit-learn gate**, a **pandas accessor**, a **GitHub Action**, a **plugin API** for your own checks and a **dashboard**.
+   Measured on public datasets with injected problems: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+2. **Controlled experiments** - measure how much a data quality problem *costs* a model and how much a remediation wins back (the original
+   DQ4ML-Core major project; see [Experiments](#experiments)).
+
+**Live:** https://dq4ml-core.netlify.app (experiments, in your browser) and https://dq4ml-core.netlify.app/dashboard/ (quality dashboard with sample reports).
+
+B.Tech CSE (Data Science) major project, RVR & JC College of Engineering, Guntur.
+
+## Quality checks in 60 seconds
+
+```bash
+pip install ./backend                                  # numpy, pandas, scipy, scikit-learn only
+dq4ml check data/samples/adult_income_10k.csv --target income --format json,html --out report
+# -> adult_income_10k.csv: score 94.34 (B) - 0 errors, 6 warnings, 4 notes in about 2 s
+```
+
+```python
+import pandas as pd
+from dq4ml.quality import analyze
+report = analyze(pd.read_csv("data.csv"), target="label")
+report.score, report.grade, report.dimensions
+report.save("report.html")                              # one offline HTML file, the same page as the hosted dashboard
+```
+
+```python
+from sklearn.pipeline import make_pipeline
+from dq4ml.quality.sklearn import DataQualityGate
+pipe = make_pipeline(DataQualityGate(fail_under=70, on_fail="raise"), preprocessing, model)   # fails fast on bad training data, warns on drift at predict time
+```
+
+```yaml
+- uses: Tejdeep-67/DQ4ML-Core@main          # GitHub Action: annotations, job summary, report artifact, quality gate
+  with: { file: data/train.csv, target: label, fail-under: "80" }
+```
+
+![Quality dashboard](documentation/images/quality-dashboard.jpg)
+
+| Guide | |
+|---|---|
+| [docs/QUALITY.md](docs/QUALITY.md) | all checks, the score, CLI, scikit-learn, pandas, dashboard |
+| [docs/PLUGINS.md](docs/PLUGINS.md) | write your own check (a function and a decorator) |
+| [docs/CI.md](docs/CI.md) | GitHub Action and other CI |
+| [docs/BENCHMARK.md](docs/BENCHMARK.md) | method, results and limitations on 7 public datasets |
+
+**What is verified, and what is not.** The 41 library tests, the 83 experiment-engine tests, the frontend tests and a real-Chromium
+check of the dashboard pass (commands below). The benchmark numbers are measured by the scripts in this repository; the checks were designed while looking at
+the same datasets, so they are not a hold-out estimate (BENCHMARK.md section 11). The GitHub workflows are included; see "Verification status" at the end of this file for whether they have run on GitHub.
+
+## Experiments
 
 DQ4ML-Core measures how much a data quality problem costs a model, and how much of that
 loss a remediation technique wins back. It injects missing values, class imbalance or
 outliers into the training data at a chosen severity, applies a remediation technique,
 and compares a **baseline**, a **corrupted** and a **remediated** model on the same clean
-test rows, with recovery percentages, statistical tests and SHAP explanations.
-
-**Live:** https://dq4ml-core.netlify.app — no account needed. In the hosted version every
+test rows, with recovery percentages, statistical tests and SHAP explanations. In the hosted version every
 model is trained by a real Python engine (scikit-learn, compiled to WebAssembly) inside
 your browser; datasets and history stay on your device.
-
-B.Tech CSE (Data Science) major project, RVR & JC College of Engineering, Guntur.
 
 ![Results page](documentation/images/results.jpg)
 
@@ -74,6 +123,8 @@ npm run preview                      # http://localhost:4173, no Python server n
 ## Tests
 
 ```bash
+cd backend && python -m pytest tests_quality -c /dev/null --rootdir=.   # 41 tests of the quality library (core dependencies only)
+python scripts/test_dashboard.py       # real Chromium: report page, filters, compare, phone width (needs playwright)
 cd backend && pytest                  # 83 tests: upload, profiling, corruption, remediation,
                                       # evaluation, leakage, reproducibility, stats, SHAP, storage, API
 cd frontend && npm test               # 10 unit tests (formatting, REST client)
@@ -82,7 +133,7 @@ cd frontend && npm run test:e2e -- http://localhost:4173   # real Chromium end t
 python scripts/cross_engine_check.py  # after test:engine: same experiment in CPython → identical metrics
 ```
 
-## Benchmark
+## Experiment benchmark
 
 `scripts/run_benchmark.py` runs a grid of experiments on the bundled public datasets and
 `scripts/summarize_benchmark.py` turns them into tables and figures (needs `pip install matplotlib`):
@@ -99,6 +150,7 @@ guards, 0 failed), about 3.2 CPU-hours. The results, with the exact settings, ar
 
 ## Documentation
 
+- [Quality checks guide](docs/QUALITY.md), [plugins](docs/PLUGINS.md), [CI](docs/CI.md), [benchmark](docs/BENCHMARK.md)
 - [Project report](documentation/report.md) — abstract to conclusion, sections 1–23
 - [Architecture](documentation/architecture.md) — components, workflow, database schema, API
 - [User guide](documentation/user-guide.md) — how to run an experiment and read the results
@@ -107,10 +159,12 @@ guards, 0 failed), about 3.2 CPU-hours. The results, with the exact settings, ar
 ## Repository layout
 
 ```
-backend/        FastAPI app (app/) and the research engine (dq4ml/), pytest suite
+backend/        FastAPI app (app/), the research engine (dq4ml/) and the quality library (dq4ml/quality/), pytest suites (tests/, tests_quality/)
 frontend/       React + TypeScript UI, engine clients, Pyodide build scripts
 data/samples/   public datasets used by "Load sample" (licences in data/samples/README.md)
-scripts/        benchmark runner, cross-engine check
+scripts/        experiment benchmark, quality benchmark (quality_benchmark.py), report builders, dashboard test
+action.yml      GitHub Action (data quality gate)
+docs/           quality guides, BENCHMARK.md, benchmark CSVs (docs/results/quality)
 documentation/  report, architecture, user guide, benchmark results
 references/     pointer to the DQ4AI reference project
 ```

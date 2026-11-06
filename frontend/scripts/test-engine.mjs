@@ -28,6 +28,19 @@ const call = (method, params = {}) => {
   return out.data;
 };
 
+// the data quality checks (dq4ml.quality) run in the same in-browser engine
+{
+  py.FS.writeFile("/tmp/bc.csv", new Uint8Array(fs.readFileSync(path.join(samples, "breast_cancer_wisconsin.csv"))));
+  const tq = Date.now();
+  const q = JSON.parse(py.runPython(`import json, pandas as pd
+from dq4ml.quality import analyze
+r = analyze(pd.read_csv('/tmp/bc.csv'), 'diagnosis', name='bc')
+json.dumps({'score': r.score, 'issues': len(r.issues), 'failed': [c['name'] for c in r.data['checks'] if c['status'] == 'failed'],
+            'ran': [c['name'] for c in r.data['checks'] if c['status'] == 'ran']})`));
+  console.log(`quality in browser engine: score ${q.score}, ${q.issues} issues, ${((Date.now() - tq) / 1000).toFixed(1)}s`);
+  check(q.failed.length === 0 && q.ran.length >= 12 && q.score > 80 && q.score <= 100, `dq4ml.quality runs in Pyodide (${q.ran.length} checks ran, none failed)`);
+}
+
 const meta = call("meta");
 check(meta.engine === "browser" && meta.versions["scikit-learn"] === "1.7.0", `meta: ${meta.versions.runtime}, sklearn ${meta.versions["scikit-learn"]}, imblearn ${meta.versions["imbalanced-learn"]}`);
 

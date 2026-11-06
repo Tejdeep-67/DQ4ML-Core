@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DQ4ML data quality dashboard</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mute:#5b6572;--line:#e3e6eb;--accent:#0f766e;--accent-soft:#e6f4f2;
+--ok:#15803d;--warn:#b45309;--err:#b91c1c;--info:#475569;--okbg:#e8f5ec;--warnbg:#fdf3e1;--errbg:#fdeaea;--infobg:#eef1f5;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1217;--card:#161c24;--ink:#e8ecf1;--mute:#98a3b1;--line:#262f3a;--accent:#2dd4bf;--accent-soft:#12302d;--ok:#4ade80;--warn:#fbbf24;--err:#f87171;--info:#94a3b8;--okbg:#12281a;--warnbg:#2c2210;--errbg:#2d1416;--infobg:#1d2530;--shadow:none}}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em}.brand svg{width:26px;height:26px}.brand small{font-weight:500;color:var(--mute)}
+main{max-width:1100px;margin:0 auto;padding:20px;overflow-x:hidden}@media(max-width:560px){main{padding:12px}.card{padding:14px}}button,select,input[type=search]{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--card);padding:7px 13px;border-radius:8px;cursor:pointer;box-shadow:var(--shadow)}.btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+select,input[type=search]{max-width:100%;border:1px solid var(--line);background:var(--card);padding:7px 10px;border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.grow{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow);margin-bottom:16px}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.02em;word-break:break-word}h2{font-size:16px;margin:0 0 12px}.mute{color:var(--mute)}.small{font-size:13px}
+.hero{display:grid;grid-template-columns:200px 1fr;gap:22px;align-items:center}@media(max-width:700px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}}
+.ring{width:180px;height:180px}.ring text{font-family:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chip{padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--infobg);color:var(--info)}
+.chip.error{background:var(--errbg);color:var(--err)}.chip.warning{background:var(--warnbg);color:var(--warn)}.chip.ok{background:var(--okbg);color:var(--ok)}
+.dims{display:grid;gap:10px}.dim{display:grid;grid-template-columns:130px 1fr 52px;gap:10px;align-items:center;font-size:14px}@media(max-width:560px){.dim{grid-template-columns:100px 1fr 44px}}
+.bar{height:10px;border-radius:6px;background:var(--infobg);overflow:hidden}.bar>i{display:block;height:100%;border-radius:6px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}.tab{padding:9px 14px;cursor:pointer;border:0;background:none;border-bottom:2px solid transparent;color:var(--mute);white-space:nowrap}.tab[aria-selected=true]{color:var(--ink);border-color:var(--accent);font-weight:600}
+.issue{border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:10px 14px;margin-bottom:10px;background:var(--card)}
+.issue.error{border-left-color:var(--err)}.issue.warning{border-left-color:var(--warn)}.issue.info{border-left-color:var(--info)}
+.issue summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.issue summary::-webkit-details-marker{display:none}
+.sev{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:5px}.sev.error{background:var(--errbg);color:var(--err)}.sev.warning{background:var(--warnbg);color:var(--warn)}.sev.info{background:var(--infobg);color:var(--info)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}.tag{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--infobg);padding:1px 6px;border-radius:5px;color:var(--mute)}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 14px;margin-top:10px;font-size:13px}.kv dt{color:var(--mute)}.kv dd{margin:0;word-break:break-word}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+.scroll{overflow-x:auto}.empty{padding:40px 10px;text-align:center;color:var(--mute)}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:46px 20px;text-align:center;color:var(--mute)}.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.delta.up{color:var(--ok)}.delta.down{color:var(--err)}.spark{display:block}
+.hist{display:flex;align-items:flex-end;gap:1px;height:22px;min-width:80px}.hist i{flex:1;background:var(--accent);opacity:.65;min-height:1px;border-radius:1px 1px 0 0}
+.rows{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.err-banner{background:var(--errbg);color:var(--err);padding:10px 14px;border-radius:10px;margin-bottom:12px}
+footer{max-width:1100px;margin:0 auto;padding:6px 20px 30px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f766e"/><path d="M8 17l5 5 11-12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DQ4ML <small>data quality dashboard</small></span></div>
+  <div class="row">
+    <select id="picker" aria-label="Report" style="display:none"></select>
+    <select id="samples" aria-label="Sample reports" style="display:none"><option value="">Sample reports...</option></select>
+    <button class="btn primary" id="open">Open report(s)</button>
+    <input type="file" id="file" accept=".json,application/json" multiple hidden>
+  </div>
+</header>
+<main id="app"></main>
+<footer>Reports are read in your browser and never uploaded. Generate one with <code>dq4ml check data.csv --target label --format json,html</code>.</footer>
+<script>
+"use strict";
+const EMBEDDED = /*__DQ4ML_EMBEDDED__*/null;
+const SCHEMA = "dq4ml.report/1";
+const SEV_RANK = {info:0, warning:1, error:2};
+const $ = (s, r=document) => r.querySelector(s);
+const app = $("#app");
+let reports = [];          // [{report, label}]
+let current = 0, tab = "issues", filt = {sev:"all", check:"all", q:""}, compareWith = "";
+
+function el(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()){ if (kid == null || kid === false) continue; e.append(kid.nodeType ? kid : document.createTextNode(String(kid))); }
+  return e;
+}
+const svgNS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs, ...kids){ const e = document.createElementNS(svgNS, tag); for (const [k,v] of Object.entries(attrs||{})) e.setAttribute(k, v); for (const kid of kids) if (kid) e.append(kid); return e; }
+const fmt = (v, d=1) => v == null ? "n/a" : Number(v).toFixed(d);
+const pct = (v) => v == null ? "" : (v*100 >= 10 ? (v*100).toFixed(0) : (v*100).toFixed(1)) + "%";
+const scoreColor = (s) => s == null ? "var(--info)" : s >= 85 ? "var(--ok)" : s >= 60 ? "var(--warn)" : "var(--err)";
+
+function validate(r){
+  if (!r || r.schema !== SCHEMA) throw new Error("Not a " + SCHEMA + " report. Create one with: dq4ml check data.csv --format json");
+  for (const k of ["dataset","score","issues","checks","columns"]) if (!(k in r)) throw new Error("Report is missing '" + k + "'.");
+  return r;
+}
+function addReports(list, source){
+  const errs = [];
+  for (const item of list){
+    try { const r = validate(item); reports.push({report:r, label:(r.dataset.name||"dataset") + " (" + (r.created_at||"").slice(0,16).replace("T"," ") + ")", source}); remember(r); }
+    catch(e){ errs.push(e.message); }
+  }
+  return errs;
+}
+// -- history (localStorage only) -------------------------------------------------------
+function remember(r){
+  try{
+    const h = JSON.parse(localStorage.getItem("dq4ml.history")||"{}");
+    const key = r.dataset.name; const arr = h[key] || [];
+    if (!arr.some(x => x.t === r.created_at)) arr.push({t:r.created_at, s:r.score.overall});
+    h[key] = arr.slice(-30); localStorage.setItem("dq4ml.history", JSON.stringify(h));
+  }catch(e){}
+}
+function history(name){ try{ return (JSON.parse(localStorage.getItem("dq4ml.history")||"{}")[name]||[]).filter(x=>x.s!=null); }catch(e){ return []; } }
+
+// -- pieces ----------------------------------------------------------------------------
+function ring(score, grade){
+  const R = 78, C = 2*Math.PI*R, v = score == null ? 0 : Math.max(0, Math.min(100, score));
+  const s = svg("svg", {viewBox:"0 0 180 180", class:"ring", role:"img", "aria-label":"Quality score " + fmt(score)});
+  s.append(svg("circle", {cx:90, cy:90, r:R, fill:"none", stroke:"var(--infobg)", "stroke-width":14}));
+  s.append(svg("circle", {cx:90, cy:90, r:R, fill:"none", stroke:scoreColor(score), "stroke-width":14, "stroke-linecap":"round",
+    "stroke-dasharray":(C*v/100) + " " + C, transform:"rotate(-90 90 90)"}));
+  const t1 = svg("text", {x:90, y:96, "text-anchor":"middle", "font-size":44, "font-weight":700, fill:"var(--ink)"}); t1.textContent = score == null ? "n/a" : Math.round(score);
+  const t2 = svg("text", {x:90, y:124, "text-anchor":"middle", "font-size":15, fill:"var(--mute)"}); t2.textContent = "of 100 \u00b7 grade " + grade;
+  s.append(t1, t2); return s;
+}
+function spark(points){
+  if (points.length < 2) return null;
+  const w = 220, h = 44, xs = points.map((_,i)=> i*(w-8)/(points.length-1)+4), ys = points.map(p => h-4-(p.s/100)*(h-8));
+  const s = svg("svg", {viewBox:`0 0 ${w} ${h}`, width:w, height:h, class:"spark", role:"img", "aria-label":"score history"});
+  s.append(svg("polyline", {points:xs.map((x,i)=>x+","+ys[i]).join(" "), fill:"none", stroke:"var(--accent)", "stroke-width":2}));
+  s.append(svg("circle", {cx:xs.at(-1), cy:ys.at(-1), r:3.5, fill:"var(--accent)"}));
+  return s;
+}
+function kvList(obj){
+  const dl = el("dl", {class:"kv"});
+  for (const [k,v] of Object.entries(obj||{})){
+    if (v == null || (Array.isArray(v) && !v.length)) continue;
+    let val;
+    if (typeof v === "number") val = Number.isInteger(v) ? String(v) : String(+v.toPrecision(5));
+    else if (typeof v === "string") val = v;
+    else val = JSON.stringify(v);
+    dl.append(el("dt", {text:k.replace(/_/g," ")}), el("dd", {class:"mono", text:val.length > 500 ? val.slice(0,500)+"..." : val}));
+  }
+  return dl;
+}
+function issueView(i){
+  const d = el("details", {class:"issue " + i.severity});
+  const sm = el("summary", {}, el("span", {class:"sev " + i.severity, text:i.severity}), el("strong", {text:i.check.replace(/_/g," ")}),
+    i.column ? el("span", {class:"tag", text:i.column}) : null, el("span", {text:i.message}));
+  d.append(sm);
+  const body = el("div", {});
+  const meta = {dimension:i.dimension, rows_or_cells:i.count, fraction:i.fraction == null ? null : pct(i.fraction), score_penalty:i.penalty ? +i.penalty.toFixed(3) : null};
+  body.append(kvList(meta));
+  const top = i.details && i.details.top;
+  if (Array.isArray(top) && top.length){
+    body.append(el("h2", {text:"Most suspicious rows (0-based row numbers)", style:"margin-top:14px;font-size:14px"}));
+    const t = el("table", {}, el("thead", {}, el("tr", {}, ...["row","given label","model suggests","confidence"].map(h=>el("th",{text:h})))),
+      el("tbody", {}, top.slice(0,15).map(x => el("tr", {}, el("td",{text:x.row}), el("td",{text:x.given}), el("td",{text:x.suggested}), el("td",{text:fmt(x.confidence,3)})))));
+    body.append(el("div", {class:"scroll"}, t));
+  }
+  const det = Object.assign({}, i.details); delete det.top; delete det.rank_of_top_skills;
+  if (Object.keys(det).length) body.append(kvList(det));
+  if (i.details && i.details.rank_of_top_skills) body.append(kvList({"strongest single-column predictors": i.details.rank_of_top_skills.map(x => x.column + " " + x.skill).join(", ")}));
+  if (i.rows && i.rows.length){
+    body.append(el("div", {class:"small mute", style:"margin-top:10px", text:"Affected rows" + (i.count && i.count > i.rows.length ? " (first " + i.rows.length + " of " + i.count + ")" : "") + ":"}));
+    body.append(el("div", {class:"rows"}, i.rows.slice(0,60).map(r => el("span", {class:"tag", text:r}))));
+  }
+  d.append(body); return d;
+}
+
+// -- tabs ------------------------------------------------------------------------------
+function issuesTab(r){
+  const checks = [...new Set(r.issues.map(i=>i.check))].sort();
+  const bar = el("div", {class:"row", style:"margin-bottom:12px"},
+    ...["all","error","warning","info"].map(s => el("button", {class:"btn" + (filt.sev===s ? " primary":""), onclick:()=>{filt.sev=s; render();}, text: s === "all" ? "All" : {error:"Errors",warning:"Warnings",info:"Notes"}[s]})),
+    (()=>{ const sel = el("select", {onchange:e=>{filt.check=e.target.value; render();}, "aria-label":"Check"}, el("option",{value:"all",text:"All checks"}), ...checks.map(c=>el("option",{value:c,text:c, selected:c===filt.check}))); return sel; })(),
+    (()=>{ const q = el("input", {type:"search", placeholder:"Filter by column or text", value:filt.q, class:"grow", oninput:e=>{filt.q=e.target.value; const pos=e.target.selectionStart; render(); const n=$("input[type=search]"); n.focus(); n.setSelectionRange(pos,pos);}}); return q; })());
+  const list = r.issues.filter(i => (filt.sev==="all" || i.severity===filt.sev) && (filt.check==="all" || i.check===filt.check) &&
+    (!filt.q || (i.column||"").toLowerCase().includes(filt.q.toLowerCase()) || i.message.toLowerCase().includes(filt.q.toLowerCase())));
+  return el("div", {}, bar, list.length ? list.map(issueView) : el("div", {class:"empty", text: r.issues.length ? "No issues match this filter." : "No issues found."}));
+}
+function columnsTab(r){
+  const rows = r.columns.slice();
+  const head = ["column","role","type","missing","unique","issues","distribution"];
+  const tbl = el("table", {}, el("thead", {}, el("tr", {}, ...head.map(h=>el("th",{text:h})))), el("tbody", {}, rows.map(c => {
+    let dist = "";
+    if (c.histogram){ const mx = Math.max(...c.histogram.map(b=>b.count),1); dist = el("div",{class:"hist", title:"min "+fmt(c.min,3)+" \u2026 max "+fmt(c.max,3)}, c.histogram.map(b=>el("i",{style:"height:"+Math.max(4,100*b.count/mx)+"%"}))); }
+    else if (c.top_values) dist = el("span", {class:"mute small", text:c.top_values.slice(0,3).map(t=>t.value+" ("+t.count+")").join(", ")});
+    return el("tr", {}, el("td",{}, el("code",{text:c.name})), el("td",{text:c.role}), el("td",{text:c.dtype}),
+      el("td",{text:c.missing ? c.missing + " (" + pct(c.missing_fraction) + ")" : "0"}), el("td",{text:c.unique}),
+      el("td",{}, c.issues ? el("span",{class:"chip warning",text:c.issues}) : el("span",{class:"mute",text:"0"})), el("td",{}, dist));
+  })));
+  return el("div", {class:"scroll"}, tbl);
+}
+function checksTab(r){
+  return el("div", {class:"scroll"}, el("table", {}, el("thead", {}, el("tr", {}, ...["check","dimension","status","issues","seconds","note"].map(h=>el("th",{text:h})))),
+    el("tbody", {}, r.checks.map(c => el("tr", {}, el("td",{}, el("code",{text:c.name})), el("td",{text:c.dimension.replace("_"," ")}),
+      el("td",{}, el("span",{class:"chip " + (c.status==="ran"?"ok":c.status==="failed"?"error":""), text:c.status})), el("td",{text:c.issues}), el("td",{text:fmt(c.seconds,3)}), el("td",{class:"mute",text:c.reason||""}))))));
+}
+function compareTab(r){
+  const others = reports.map((x,i)=>({x,i})).filter(o => o.i !== current);
+  if (!others.length) return el("div", {class:"empty", text:"Open a second report (for example from an earlier run) to see what changed."});
+  const idx = compareWith !== "" && +compareWith !== current && reports[+compareWith] ? +compareWith : others[0].i;
+  const b = reports[idx].report;
+  const key = i => i.check + "|" + (i.column||"") + "|" + ((i.details||{}).kind||"");
+  const sig = list => new Map(list.filter(i=>i.severity!=="info").map(i=>[key(i), i]));
+  const A = sig(b.issues), B = sig(r.issues);
+  const added = [...B].filter(([k])=>!A.has(k)).map(([,v])=>v), fixed = [...A].filter(([k])=>!B.has(k)).map(([,v])=>v);
+  const sel = el("select", {onchange:e=>{compareWith=e.target.value; render();}}, ...others.map(o=>el("option",{value:o.i,text:o.x.label, selected:o.i===idx})));
+  const d = (r.score.overall!=null && b.score.overall!=null) ? r.score.overall - b.score.overall : null;
+  return el("div", {}, el("div",{class:"row",style:"margin-bottom:14px"}, "Compare this report with", sel),
+    el("p", {}, "Score ", el("strong",{text:fmt(b.score.overall)}), " \u2192 ", el("strong",{text:fmt(r.score.overall)}), d==null?"":el("span",{class:"delta " + (d>=0?"up":"down"), text:" ("+(d>=0?"+":"")+d.toFixed(1)+")"})),
+    el("div",{class:"dims"}, Object.keys(r.score.dimensions).filter(k=>r.score.dimensions[k]!=null && b.score.dimensions[k]!=null).map(k=>{ const dd=r.score.dimensions[k]-b.score.dimensions[k];
+      return el("div",{class:"dim"}, el("span",{text:k.replace("_"," ")}), el("span",{class:"mute small",text:fmt(b.score.dimensions[k])+" \u2192 "+fmt(r.score.dimensions[k])}), el("span",{class:"delta "+(dd>=0?"up":"down"),text:(dd>=0?"+":"")+dd.toFixed(1)})); })),
+    el("h2",{text:"New or worse in this report ("+added.length+")",style:"margin-top:20px"}), added.length ? added.map(issueView) : el("div",{class:"mute",text:"None."}),
+    el("h2",{text:"Gone since the other report ("+fixed.length+")",style:"margin-top:20px"}), fixed.length ? fixed.map(issueView) : el("div",{class:"mute",text:"None."}));
+}
+
+// -- render ----------------------------------------------------------------------------
+function render(errs){
+  const picker = $("#picker");
+  picker.style.display = reports.length > 1 ? "" : "none";
+  picker.replaceChildren(...reports.map((x,i)=>el("option",{value:i,text:x.label,selected:i===current})));
+  app.replaceChildren();
+  (errs||[]).forEach(m => app.append(el("div",{class:"err-banner",role:"alert",text:m})));
+  if (!reports.length){
+    const dz = el("div", {class:"drop", id:"drop"}, el("p",{style:"font-size:18px;color:var(--ink);margin:0 0 6px",text:"Drop a DQ4ML report here"}),
+      el("p",{style:"margin:0",text:"a report.json from dq4ml check, or pick one of the sample reports above"}));
+    app.append(dz); return;
+  }
+  const r = reports[current].report, c = {error:0,warning:0,info:0}; r.issues.forEach(i=>c[i.severity]++);
+  const ds = r.dataset, hist = history(ds.name);
+  const hero = el("div", {class:"card hero"}, ring(r.score.overall, r.score.grade), el("div", {},
+    el("h1",{text:ds.name}),
+    el("div",{class:"mute",text:ds.rows.toLocaleString()+" rows \u00d7 "+ds.columns+" columns"+(ds.target?" \u00b7 target "+ds.target+" ("+ds.task+")":"")+(ds.reference_rows?" \u00b7 compared with "+ds.reference_rows.toLocaleString()+" reference rows":"")}),
+    el("div",{class:"chips"}, el("span",{class:"chip error",text:c.error+" errors"}), el("span",{class:"chip warning",text:c.warning+" warnings"}), el("span",{class:"chip",text:c.info+" notes"}),
+      el("span",{class:"chip",text:"checked in "+fmt(r.runtime_seconds,2)+" s"})),
+    el("div",{class:"small mute",style:"margin-top:8px",text:"dq4ml "+((r.tool||{}).version||"")+" \u00b7 "+(r.created_at||"")}),
+    hist.length > 1 ? el("div",{style:"margin-top:8px"}, el("div",{class:"small mute",text:"Score history in this browser ("+hist.length+" runs)"}), spark(hist)) : null));
+  const dims = el("div",{class:"card"}, el("h2",{text:"Quality dimensions"}), el("div",{class:"dims"}, Object.entries(r.score.dimensions).filter(([k,v]) => k !== "custom" || v != null).map(([k,v]) =>
+    el("div",{class:"dim"}, el("span",{text:k.replace("_"," ")}), el("div",{class:"bar", title: v==null?"not evaluated (the checks for it did not run)":""}, v==null?null:el("i",{style:"width:"+v+"%;background:"+scoreColor(v)})),
+      el("strong",{text:v==null?"\u2013":fmt(v,0)})))),
+    el("p",{class:"small mute",style:"margin:12px 0 0",text:"Each dimension is 100 minus the penalties of its issues (capped at 100). \u2013 means its checks did not run (for example no target column or no reference table). The overall score is the weighted mean of the evaluated dimensions."}));
+  const tabs = [["issues","Issues ("+r.issues.length+")"],["columns","Columns ("+r.columns.length+")"],["checks","Checks ("+r.checks.length+")"],["compare","Compare"]];
+  const tabBar = el("div",{class:"tabs",role:"tablist"}, tabs.map(([k,t])=>el("button",{class:"tab",role:"tab","aria-selected":String(tab===k),onclick:()=>{tab=k;render();},text:t})));
+  const body = tab==="issues" ? issuesTab(r) : tab==="columns" ? columnsTab(r) : tab==="checks" ? checksTab(r) : compareTab(r);
+  app.append(hero, dims, el("div",{class:"card"}, tabBar, body));
+}
+
+// -- input -----------------------------------------------------------------------------
+async function readFiles(files){
+  const out = [], errs = [];
+  for (const f of files){
+    try { const j = JSON.parse(await f.text()); (Array.isArray(j) ? j : [j]).forEach(x => out.push(x)); }
+    catch(e){ errs.push(f.name + ": not valid JSON"); }
+  }
+  const before = reports.length;
+  errs.push(...addReports(out, "file"));
+  if (reports.length > before) { current = before; compareWith = ""; }
+  render(errs);
+}
+$("#open").addEventListener("click", () => $("#file").click());
+$("#file").addEventListener("change", e => { readFiles([...e.target.files]); e.target.value = ""; });
+$("#picker").addEventListener("change", e => { current = +e.target.value; compareWith=""; render(); });
+for (const ev of ["dragover","dragenter"]) document.addEventListener(ev, e => { e.preventDefault(); const d=$("#drop"); if(d) d.classList.add("over"); });
+for (const ev of ["dragleave","drop"]) document.addEventListener(ev, e => { e.preventDefault(); const d=$("#drop"); if(d) d.classList.remove("over"); });
+document.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) readFiles([...e.dataTransfer.files]); });
+$("#samples").addEventListener("change", async e => {
+  const url = e.target.value; if (!url) return; e.target.value = "";
+  try { const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status); const before = reports.length; const errs = addReports([await r.json()], "sample"); current = before; render(errs); }
+  catch(err){ render(["Could not load the sample report: " + err.message]); }
+});
+(async function init(){
+  if (EMBEDDED){ reports = []; const errs = addReports(EMBEDDED, "embedded"); current = 0; render(errs); return; }
+  render();
+  try{
+    const r = await fetch("samples/index.json", {cache:"no-cache"}); if (!r.ok) return;
+    const idx = await r.json(); const sel = $("#samples");
+    idx.forEach(s => sel.append(el("option",{value:"samples/"+s.file,text:s.title})));
+    sel.style.display = "";
+    const h = new URLSearchParams(location.search).get("sample") || (idx[0] && idx[0].file.replace(/\.json$/,""));
+    const first = idx.find(s => s.file.replace(/\.json$/,"") === h) || idx[0];
+    if (first){ const rr = await fetch("samples/"+first.file); if (rr.ok){ const errs = addReports([await rr.json()], "sample"); current = 0; render(errs); } }
+  }catch(e){ /* no samples hosted next to this page */ }
+})();
+</script>
+</body>
+</html>

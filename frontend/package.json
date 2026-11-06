@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "engine": "node scripts/build-engine.mjs",
-    "build": "node scripts/build-engine.mjs && tsc -b && vite build",
+    "dashboard": "node scripts/copy-dashboard.mjs",
+    "build": "node scripts/build-engine.mjs && node scripts/copy-dashboard.mjs && tsc -b && vite build",
     "build:server": "tsc -b && vite build --mode server",
     "preview": "vite preview",
     "lint": "oxlint src",

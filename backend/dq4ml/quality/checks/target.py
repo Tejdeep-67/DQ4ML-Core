@@ -108,33 +108,46 @@ def confident_label_issues(proba: np.ndarray, labels: np.ndarray, classes: np.nd
     return mask, best, margin, t
 
 
+def cross_val_proba(df: pd.DataFrame, target: str, seed: int = 0, max_iter: int = 100, cap: int = MAX_ROWS_MODEL):
+    """Out-of-fold class probabilities for the labelled rows (subsampled to ``cap`` rows).
+
+    Returns ``(positions, labels, classes, proba, folds)`` or ``None`` when there are too few
+    rows per class; ``positions`` are row positions in ``df``.
+    """
+    y_all = df[target]
+    have = y_all.notna().to_numpy()
+    pos = np.flatnonzero(have)[_sample_positions(int(have.sum()), seed, cap)]
+    y = y_all.iloc[pos].astype(str)
+    vc = y.value_counts()
+    if len(vc) < 2 or len(vc) > 50:
+        return None
+    cv = int(min(5, vc.min()))
+    if cv < 2 or len(y) < 40:
+        return "too_small"
+    X = encode_features(df.drop(columns=[target]).iloc[pos])
+    if X.shape[1] == 0:
+        return None
+    model = HistGradientBoostingClassifier(max_iter=max_iter, learning_rate=0.1, early_stopping=False, random_state=seed)
+    skf = StratifiedKFold(n_splits=cv, shuffle=True, random_state=seed)
+    classes = np.array(sorted(vc.index))
+    proba = cross_val_predict(model, X, y.to_numpy(), cv=skf, method="predict_proba")
+    return pos, y.to_numpy(), classes, proba, cv
+
+
 @check("label_errors", dimension="label_quality", needs_target=True, expensive=True,
        description="Rows whose label a cross-validated model confidently disagrees with (confident learning).")
 def label_errors(ctx: Context):
     if task_of(ctx) != "classification":
         return []
-    df = ctx.df
-    y_all = df[ctx.target]
-    have = y_all.notna().to_numpy()
-    pos = _sample_positions(int(have.sum()), ctx.seed)
-    base_idx = np.flatnonzero(have)[pos]
-    y = y_all.iloc[base_idx].astype(str)
-    vc = y.value_counts()
-    if len(vc) < 2 or len(vc) > 50:
+    res = cross_val_proba(ctx.df, ctx.target, ctx.seed, int(ctx.param("label_errors", "max_iter", 100)))
+    if res is None:
         return []
-    cv = int(min(5, vc.min()))
-    if cv < 2 or len(y) < 40:
+    if isinstance(res, str):
         return [Issue("label_errors", "label_quality", "info",
                       "skipped: too few rows in the smallest class for cross-validation", penalty=0.0)]
-    X = encode_features(df.drop(columns=[ctx.target]).iloc[base_idx])
-    if X.shape[1] == 0:
-        return []
-    model = HistGradientBoostingClassifier(max_iter=int(ctx.param("label_errors", "max_iter", 100)),
-                                           learning_rate=0.1, early_stopping=False, random_state=ctx.seed)
-    skf = StratifiedKFold(n_splits=cv, shuffle=True, random_state=ctx.seed)
-    classes = np.array(sorted(vc.index))
-    proba = cross_val_predict(model, X, y.to_numpy(), cv=skf, method="predict_proba")
-    mask, best, margin, _ = confident_label_issues(proba, y.to_numpy(), classes)
+    base_idx, y_arr, classes, proba, cv = res
+    y = pd.Series(y_arr)
+    mask, best, margin, _ = confident_label_issues(proba, y_arr, classes)
     cnt = int(mask.sum())
     frac = cnt / len(y)
     if cnt == 0:
@@ -149,7 +162,7 @@ def label_errors(ctx: Context):
     return [Issue("label_errors", "label_quality", sev,
                   f"{cnt} rows ({100 * frac:.1f}%) have a label that a cross-validated model confidently disagrees with; "
                   "review the top-ranked ones, an upper-bound estimate of label noise",
-                  column=ctx.target, count=cnt, fraction=frac, penalty=sat(frac, 0.2), rows=rows,
+                  column=ctx.target, count=cnt, fraction=frac, penalty=sat(frac, 0.5), rows=rows,
                   details={"method": "confident learning (per-class mean-confidence thresholds, 5-fold HistGradientBoosting)",
                            "rows_checked": int(len(y)), "folds": cv, "top": top})]
 
@@ -181,7 +194,7 @@ def single_feature_skill(x: pd.Series, y: np.ndarray, task: str, seed: int, fold
     for f in range(folds):
         tr, te = fold != f, fold == f
         if numeric:
-            leaf = max(5, int(0.01 * n))
+            leaf = max(3, int(0.002 * n))
             m = (DecisionTreeClassifier if clf else DecisionTreeRegressor)(max_leaf_nodes=64, min_samples_leaf=leaf, random_state=seed)
             m.fit(xv[tr].reshape(-1, 1), y[tr])
             pred[te] = m.predict(xv[te].reshape(-1, 1))

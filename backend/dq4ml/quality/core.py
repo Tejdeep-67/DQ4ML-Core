@@ -98,6 +98,7 @@ class Context:
     reference: pd.DataFrame | None = None  # earlier / training data to compare ``df`` against
     params: dict[str, dict] = field(default_factory=dict)  # per-check parameter overrides
     seed: int = 0
+    fast: bool = False  # skip the slow model-based parts (adversarial validation, label and leakage models)
     _cache: dict = field(default_factory=dict, repr=False)
 
     @property

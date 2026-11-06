@@ -1,0 +1,17 @@
+# Copy to the root of your repository as dq4ml.toml; the CLI and the GitHub Action read it.
+[check]
+target = "label"
+fail_under = 80          # exit status 1 when the overall score is lower
+fail_on = "error"        # ... or when any error-level issue exists
+skip = ["redundant_features"]
+plugins = ["checks/my_checks.py"]
+
+# per-check parameters
+[params.outliers]
+iqr_k = 3.0
+[params.missing_values]
+warn_at = 0.05
+error_at = 0.5
+[params.target_leakage]
+warn_at = 0.95
+error_at = 0.99

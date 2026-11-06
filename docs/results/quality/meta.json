@@ -1,0 +1,55 @@
+{
+  "dq4ml": "1.1.0",
+  "python": "3.11.6",
+  "numpy": "2.4.6",
+  "pandas": "3.1.0",
+  "scikit_learn": "1.9.1",
+  "scipy": "1.17.1",
+  "cpu_count": 16,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "started": "2026-11-06T20:11:31Z",
+  "experiments": {
+    "clean": {
+      "rows": 22,
+      "seconds": 5.4
+    },
+    "labels": {
+      "rows": 250,
+      "seconds": 21.0
+    },
+    "dups": {
+      "rows": 105,
+      "seconds": 0.3
+    },
+    "placeholders": {
+      "rows": 252,
+      "seconds": 0.5
+    },
+    "outliers": {
+      "rows": 252,
+      "seconds": 0.3
+    },
+    "leakage": {
+      "rows": 150,
+      "seconds": 2.8
+    },
+    "drift": {
+      "rows": 630,
+      "seconds": 95.5
+    },
+    "downstream": {
+      "rows": 312,
+      "seconds": 26.6
+    },
+    "runtime": {
+      "rows": 10,
+      "seconds": 13.9
+    }
+  }
+}

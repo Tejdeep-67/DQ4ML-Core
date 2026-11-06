@@ -39,8 +39,8 @@ def cramers_v(ref: pd.Series, new: pd.Series):
     return float(np.sqrt(chi2 / (n * (min(ct.shape) - 1)))), float(p)
 
 
-@check("drift", dimension="drift", needs_reference=True, expensive=True,
-       description="Distribution shift vs the reference table: per-column KS / chi-square + adversarial validation.")
+@check("drift", dimension="drift", needs_reference=True,
+       description="Distribution shift vs the reference table: per-column KS / chi-square, adversarial validation (unless fast), row overlap.")
 def drift(ctx: Context):
     ref, new = ctx.reference, ctx.df
     cols = [c for c in new.columns if c in ref.columns and c != ctx.target]
@@ -85,7 +85,7 @@ def drift(ctx: Context):
     both = pd.concat([ref.iloc[ia][cols], new.iloc[ib][cols]], ignore_index=True)
     X = encode_features(both).fillna(-1e9)
     lab = np.r_[np.zeros(n), np.ones(n)]
-    if X.shape[1]:
+    if X.shape[1] and not ctx.fast:
         rf = RandomForestClassifier(n_estimators=100, max_depth=8, min_samples_leaf=5, n_jobs=1, random_state=ctx.seed)
         pr = cross_val_predict(rf, X, lab, cv=StratifiedKFold(5, shuffle=True, random_state=ctx.seed), method="predict_proba")[:, 1]
         auc = float(roc_auc_score(lab, pr))
@@ -125,5 +125,5 @@ def drift(ctx: Context):
                              column=t, fraction=v, penalty=0.1, details={"kind": "target_shift"}))
     if shifted:
         out.append(Issue("drift", "drift", "info", f"{len(shifted)} of {len(cols)} shared columns shifted",
-                         count=len(shifted), penalty=min(0.3, 0.3 * len(shifted) / len(cols)), details={"kind": "dataset", "columns": shifted[:30]}))
+                         count=len(shifted), penalty=min(1.0, 0.9 * len(shifted) / len(cols) + (0.1 if any(i.severity == "error" for i in out) else 0.0)), details={"kind": "dataset", "columns": shifted[:30]}))
     return out

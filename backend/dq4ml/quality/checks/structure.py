@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from ..core import Check, Context, Issue, check, rows_of
-from ..helpers import MISSING_TOKENS, is_numeric_series, mad_z, sat
+from ..helpers import MISSING_TOKENS, STRONG_MISSING_TOKENS, is_numeric_series, mad_z, sat
 
 SENTINELS = (-999999.0, -99999.0, -9999.0, -999.0, 999.0, 9999.0, 99999.0, 999999.0)
 
@@ -61,47 +61,67 @@ def missing_values(ctx: Context):
     return out
 
 
+def _sentinel_hits(x: pd.Series):
+    """Round extreme numbers (-999, 9999, ...) that sit far outside the range of all other values."""
+    hits = []
+    for v in SENTINELS:
+        k = int((x == v).sum())
+        if k < max(3, 0.005 * len(x)):
+            continue
+        rest = x[x != v]
+        if len(rest) < 10:
+            continue
+        lo, hi = float(rest.min()), float(rest.max())
+        span = max(hi - lo, 1.0)
+        if v > hi + 2 * span or v < lo - 2 * span:
+            hits.append((v, k))
+    return hits
+
+
 @check("disguised_missing", dimension="completeness",
-       description="Placeholders that mean 'no value' but are not empty cells: '?', 'N/A', 'null', '-', 99999, ...")
+       description="Placeholders that mean 'no value' but are not empty cells: '?', 'N/A', 'null', '-', -999, 99999, ...")
 def disguised_missing(ctx: Context):
     df = ctx.df
     n = len(df)
     out: list[Issue] = []
-    total = 0
+    strong_total = 0
     for c in df.columns:
         s = df[c]
         if is_numeric_series(s):
             x = s.dropna()
             if len(x) < 20:
                 continue
-            hits = [(v, int((x == v).sum())) for v in SENTINELS if (x == v).any()]
-            hits = [(v, k) for v, k in hits if k >= max(3, 0.005 * len(x)) and (v >= x.max() or v <= x.min())
-                    and x.nunique() > 10]
+            hits = _sentinel_hits(x)
             if hits:
                 v, k = max(hits, key=lambda t: t[1])
-                total += k
+                strong_total += k
                 out.append(Issue("disguised_missing", "completeness", "warning",
-                                 f"{k} values equal {v:g}, an extreme round number often used as a placeholder for 'no value'",
+                                 f"{k} values equal {v:g}, far outside the other values and a typical placeholder for 'no value'",
                                  column=str(c), count=k, fraction=k / n, penalty=0.0,
                                  rows=rows_of((s == v).to_numpy()), details={"placeholder": v}))
         else:
-            ss = s.dropna().astype(str)
-            norm = ss.str.strip().str.lower()
-            bad = norm.isin(MISSING_TOKENS)
-            if bad.any():
-                k = int(bad.sum())
-                total += k
-                toks = norm[bad].value_counts().head(5).to_dict()
-                mask = (s.notna() & s.astype(str).str.strip().str.lower().isin(MISSING_TOKENS)).to_numpy()
-                out.append(Issue("disguised_missing", "completeness", "warning" if k / n >= 0.01 else "info",
-                                 f"{k} values are placeholders for 'no value' ({', '.join(repr(t) for t in toks)})",
-                                 column=str(c), count=k, fraction=k / n, penalty=0.0,
-                                 rows=rows_of(mask), details={"tokens": toks}))
-    if out:
-        frac = total / max(1, df.size)
+            norm = s.astype(str).str.strip().str.lower()
+            present = s.notna()
+            strong = (present & norm.isin(STRONG_MISSING_TOKENS)).to_numpy()
+            weak = (present & norm.isin(MISSING_TOKENS - STRONG_MISSING_TOKENS)).to_numpy()
+            k_s, k_w = int(strong.sum()), int(weak.sum())
+            if k_s + k_w == 0:
+                continue
+            strong_total += k_s
+            toks = norm[strong | weak].value_counts().head(5).to_dict()
+            if k_s:
+                msg = f"{k_s + k_w} values are placeholders for 'no value' ({', '.join(repr(t) for t in toks)})"
+                sev = "warning" if k_s / n >= 0.01 else "info"
+            else:
+                msg = f"{k_w} values read {', '.join(repr(t) for t in toks)}; check whether they mean 'no value' or are a real category"
+                sev = "info"
+            out.append(Issue("disguised_missing", "completeness", sev, msg, column=str(c), count=k_s + k_w, fraction=(k_s + k_w) / n,
+                             penalty=0.0, rows=rows_of(strong | weak), details={"tokens": toks, "strong": k_s, "weak": k_w}))
+    if strong_total:
+        frac = strong_total / max(1, df.size)
         out.append(Issue("disguised_missing", "completeness", "warning" if frac >= 0.01 else "info",
-                         f"{total} cells ({_pct(frac)}) hold placeholders instead of empty cells; pandas does not see them as missing",
-                         count=total, fraction=frac, penalty=sat(frac, 0.25), details={"kind": "dataset"}))
+                         f"{strong_total} cells ({_pct(frac)}) hold placeholders instead of empty cells; pandas does not see them as missing",
+                         count=strong_total, fraction=frac, penalty=sat(frac, 0.25), details={"kind": "dataset"}))
     return out
 
 

@@ -1,0 +1,11 @@
+rows,columns,mode,seconds
+1000,21,fast (no model-based checks),0.03
+1000,21,full,0.77
+10000,21,fast (no model-based checks),0.07
+10000,21,full,1.99
+50000,21,fast (no model-based checks),0.27
+50000,21,full,2.55
+100000,21,fast (no model-based checks),0.53
+100000,21,full,2.82
+200000,21,fast (no model-based checks),1.12
+200000,21,full,3.46

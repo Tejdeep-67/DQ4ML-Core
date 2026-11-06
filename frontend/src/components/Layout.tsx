@@ -72,6 +72,7 @@ export default function Layout() {
                 {n.label}
               </NavLink>
             ))}
+            <a href="/dashboard/" className="rounded-md px-3 py-1.5 text-[13.5px] font-medium text-ink-2 transition-colors hover:text-ink">Quality dashboard</a>
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden sm:inline-flex"><EngineBadge /></span>
@@ -88,6 +89,7 @@ export default function Layout() {
                 {n.label}
               </NavLink>
             ))}
+            <a href="/dashboard/" className="block rounded-lg px-3 py-2.5 text-[15px] font-medium text-ink-2">Quality dashboard</a>
             <div className="mt-3 px-3"><EngineBadge /></div>
           </nav>
         )}

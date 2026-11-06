@@ -1,0 +1,47 @@
+[
+ {
+  "file": "adult_income.json",
+  "title": "Adult income (UCI, 10k rows)",
+  "score": 94.34
+ },
+ {
+  "file": "breast_cancer.json",
+  "title": "Breast cancer Wisconsin (UCI)",
+  "score": 95.34
+ },
+ {
+  "file": "wine_quality_red.json",
+  "title": "Red wine quality (UCI)",
+  "score": 69.24
+ },
+ {
+  "file": "credit_g.json",
+  "title": "German credit (OpenML 31)",
+  "score": 91.51
+ },
+ {
+  "file": "pima_diabetes.json",
+  "title": "Pima diabetes (OpenML 37)",
+  "score": 89.32
+ },
+ {
+  "file": "california_housing.json",
+  "title": "California housing (5k rows, regression)",
+  "score": 98.79
+ },
+ {
+  "file": "diabetes_progression.json",
+  "title": "Diabetes progression (regression)",
+  "score": 100.0
+ },
+ {
+  "file": "demo_label_noise.json",
+  "title": "DEMO: breast cancer with 10% of labels flipped (injected)",
+  "score": 91.67
+ },
+ {
+  "file": "demo_drift.json",
+  "title": "DEMO: adult test split with injected drift (age +8, hours x1.2)",
+  "score": 84.15
+ }
+]

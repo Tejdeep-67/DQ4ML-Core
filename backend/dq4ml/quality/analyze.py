@@ -70,7 +70,7 @@ def analyze(df: pd.DataFrame, target: str | None = None, *, task: str | None = N
         reference = reference.reset_index(drop=True)
     t0 = time.perf_counter()
     task_resolved = (task or infer_task(df[target])) if target else None
-    ctx = Context(df=df, target=target, task=task_resolved, reference=reference, params=params or {}, seed=seed)
+    ctx = Context(df=df, target=target, task=task_resolved, reference=reference, params=params or {}, seed=seed, fast=fast)
 
     wanted = set(checks) if checks is not None else None
     if wanted is not None:

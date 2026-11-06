@@ -5,10 +5,13 @@ import numpy as np
 import pandas as pd
 
 # Strings that data providers use for "no value" without leaving the cell empty.
-MISSING_TOKENS = frozenset({
-    "", "?", "na", "n/a", "nan", "null", "none", "nil", "missing", "unknown", "undefined",
-    "-", "--", "#n/a", "#na", "not available", "not applicable", "?", "9999", "-9999", "-999",
+# STRONG tokens are almost never a real category; WEAK ones ("none", "unknown") often are one
+# (e.g. credit_g.other_parties = "none"), so they are reported as notes and cost no score.
+STRONG_MISSING_TOKENS = frozenset({
+    "", "?", "na", "n/a", "nan", "null", "-", "--", "#n/a", "#na", "not available", "not applicable", "n.a.", "n.a", "<na>",
 })
+WEAK_MISSING_TOKENS = frozenset({"none", "nil", "unknown", "undefined", "missing"})
+MISSING_TOKENS = STRONG_MISSING_TOKENS | WEAK_MISSING_TOKENS
 
 
 def sat(x: float, full_at: float) -> float:

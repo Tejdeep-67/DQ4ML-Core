@@ -1,0 +1,253 @@
+dataset,rate,seed,column,injected,pre_existing,reported,detected,exact
+adult_income,0.01,0,race,100,0,100,True,True
+adult_income,0.01,0,relationship,100,0,100,True,True
+adult_income,0.01,0,capital_gain,100,0,0,False,False
+adult_income,0.01,1,occupation,100,578,668,True,False
+adult_income,0.01,1,marital_status,100,0,100,True,True
+adult_income,0.01,1,capital_gain,100,0,0,False,False
+adult_income,0.01,2,education,100,0,100,True,True
+adult_income,0.01,2,workclass,100,573,668,True,False
+adult_income,0.01,2,capital_gain,100,0,0,False,False
+adult_income,0.05,0,race,500,0,500,True,True
+adult_income,0.05,0,relationship,500,0,500,True,True
+adult_income,0.05,0,capital_gain,500,0,0,False,False
+adult_income,0.05,1,occupation,500,578,1048,True,False
+adult_income,0.05,1,marital_status,500,0,500,True,True
+adult_income,0.05,1,capital_gain,500,0,0,False,False
+adult_income,0.05,2,education,500,0,500,True,True
+adult_income,0.05,2,workclass,500,573,1048,True,False
+adult_income,0.05,2,capital_gain,500,0,0,False,False
+adult_income,0.1,0,race,1000,0,1000,True,True
+adult_income,0.1,0,relationship,1000,0,1000,True,True
+adult_income,0.1,0,capital_gain,1000,0,0,False,False
+adult_income,0.1,1,occupation,1000,578,1519,True,False
+adult_income,0.1,1,marital_status,1000,0,1000,True,True
+adult_income,0.1,1,capital_gain,1000,0,0,False,False
+adult_income,0.1,2,education,1000,0,1000,True,True
+adult_income,0.1,2,workclass,1000,573,1518,True,False
+adult_income,0.1,2,capital_gain,1000,0,0,False,False
+adult_income,0.2,0,race,2000,0,2000,True,True
+adult_income,0.2,0,relationship,2000,0,2000,True,True
+adult_income,0.2,0,capital_gain,2000,0,0,False,False
+adult_income,0.2,1,occupation,2000,578,2454,True,False
+adult_income,0.2,1,marital_status,2000,0,2000,True,True
+adult_income,0.2,1,capital_gain,2000,0,0,False,False
+adult_income,0.2,2,education,2000,0,2000,True,True
+adult_income,0.2,2,workclass,2000,573,2453,True,False
+adult_income,0.2,2,capital_gain,2000,0,0,False,False
+breast_cancer,0.01,0,symmetry error,6,0,6,True,True
+breast_cancer,0.01,0,compactness error,6,0,6,True,True
+breast_cancer,0.01,0,worst area,6,0,0,False,False
+breast_cancer,0.01,1,smoothness error,6,0,6,True,True
+breast_cancer,0.01,1,area error,6,0,0,False,False
+breast_cancer,0.01,1,worst perimeter,6,0,6,True,True
+breast_cancer,0.01,2,mean concave points,6,0,6,True,True
+breast_cancer,0.01,2,mean area,6,0,0,False,False
+breast_cancer,0.01,2,worst area,6,0,0,False,False
+breast_cancer,0.05,0,symmetry error,28,0,28,True,True
+breast_cancer,0.05,0,compactness error,28,0,28,True,True
+breast_cancer,0.05,0,worst area,28,0,0,False,False
+breast_cancer,0.05,1,smoothness error,28,0,28,True,True
+breast_cancer,0.05,1,area error,28,0,0,False,False
+breast_cancer,0.05,1,worst perimeter,28,0,28,True,True
+breast_cancer,0.05,2,mean concave points,28,0,28,True,True
+breast_cancer,0.05,2,mean area,28,0,0,False,False
+breast_cancer,0.05,2,worst area,28,0,0,False,False
+breast_cancer,0.1,0,symmetry error,57,0,57,True,True
+breast_cancer,0.1,0,compactness error,57,0,57,True,True
+breast_cancer,0.1,0,worst area,57,0,0,False,False
+breast_cancer,0.1,1,smoothness error,57,0,57,True,True
+breast_cancer,0.1,1,area error,57,0,0,False,False
+breast_cancer,0.1,1,worst perimeter,57,0,57,True,True
+breast_cancer,0.1,2,mean concave points,57,0,57,True,True
+breast_cancer,0.1,2,mean area,57,0,0,False,False
+breast_cancer,0.1,2,worst area,57,0,0,False,False
+breast_cancer,0.2,0,symmetry error,114,0,114,True,True
+breast_cancer,0.2,0,compactness error,114,0,114,True,True
+breast_cancer,0.2,0,worst area,114,0,0,False,False
+breast_cancer,0.2,1,smoothness error,114,0,114,True,True
+breast_cancer,0.2,1,area error,114,0,0,False,False
+breast_cancer,0.2,1,worst perimeter,114,0,114,True,True
+breast_cancer,0.2,2,mean concave points,114,0,114,True,True
+breast_cancer,0.2,2,mean area,114,0,0,False,False
+breast_cancer,0.2,2,worst area,114,0,0,False,False
+wine_quality_red,0.01,0,total sulfur dioxide,16,0,16,True,True
+wine_quality_red,0.01,0,free sulfur dioxide,16,0,16,True,True
+wine_quality_red,0.01,0,density,16,0,16,True,True
+wine_quality_red,0.01,1,free sulfur dioxide,16,0,16,True,True
+wine_quality_red,0.01,1,chlorides,16,0,16,True,True
+wine_quality_red,0.01,1,pH,16,0,16,True,True
+wine_quality_red,0.01,2,citric acid,16,0,16,True,True
+wine_quality_red,0.01,2,volatile acidity,16,0,16,True,True
+wine_quality_red,0.01,2,density,16,0,16,True,True
+wine_quality_red,0.05,0,total sulfur dioxide,80,0,80,True,True
+wine_quality_red,0.05,0,free sulfur dioxide,80,0,80,True,True
+wine_quality_red,0.05,0,density,80,0,80,True,True
+wine_quality_red,0.05,1,free sulfur dioxide,80,0,80,True,True
+wine_quality_red,0.05,1,chlorides,80,0,80,True,True
+wine_quality_red,0.05,1,pH,80,0,80,True,True
+wine_quality_red,0.05,2,citric acid,80,0,80,True,True
+wine_quality_red,0.05,2,volatile acidity,80,0,80,True,True
+wine_quality_red,0.05,2,density,80,0,80,True,True
+wine_quality_red,0.1,0,total sulfur dioxide,160,0,160,True,True
+wine_quality_red,0.1,0,free sulfur dioxide,160,0,160,True,True
+wine_quality_red,0.1,0,density,160,0,160,True,True
+wine_quality_red,0.1,1,free sulfur dioxide,160,0,160,True,True
+wine_quality_red,0.1,1,chlorides,160,0,160,True,True
+wine_quality_red,0.1,1,pH,160,0,160,True,True
+wine_quality_red,0.1,2,citric acid,160,0,160,True,True
+wine_quality_red,0.1,2,volatile acidity,160,0,160,True,True
+wine_quality_red,0.1,2,density,160,0,160,True,True
+wine_quality_red,0.2,0,total sulfur dioxide,320,0,320,True,True
+wine_quality_red,0.2,0,free sulfur dioxide,320,0,320,True,True
+wine_quality_red,0.2,0,density,320,0,320,True,True
+wine_quality_red,0.2,1,free sulfur dioxide,320,0,320,True,True
+wine_quality_red,0.2,1,chlorides,320,0,320,True,True
+wine_quality_red,0.2,1,pH,320,0,320,True,True
+wine_quality_red,0.2,2,citric acid,320,0,320,True,True
+wine_quality_red,0.2,2,volatile acidity,320,0,320,True,True
+wine_quality_red,0.2,2,density,320,0,320,True,True
+credit_g,0.01,0,age,10,0,10,True,True
+credit_g,0.01,0,residence_since,10,0,10,True,True
+credit_g,0.01,0,existing_credits,10,0,10,True,True
+credit_g,0.01,1,other_parties,10,907,908,True,False
+credit_g,0.01,1,personal_status,10,0,10,True,True
+credit_g,0.01,1,existing_credits,10,0,10,True,True
+credit_g,0.01,2,credit_amount,10,0,0,False,False
+credit_g,0.01,2,credit_history,10,0,10,True,True
+credit_g,0.01,2,existing_credits,10,0,10,True,True
+credit_g,0.05,0,age,50,0,50,True,True
+credit_g,0.05,0,residence_since,50,0,50,True,True
+credit_g,0.05,0,existing_credits,50,0,50,True,True
+credit_g,0.05,1,other_parties,50,907,912,True,False
+credit_g,0.05,1,personal_status,50,0,50,True,True
+credit_g,0.05,1,existing_credits,50,0,50,True,True
+credit_g,0.05,2,credit_amount,50,0,0,False,False
+credit_g,0.05,2,credit_history,50,0,50,True,True
+credit_g,0.05,2,existing_credits,50,0,50,True,True
+credit_g,0.1,0,age,100,0,100,True,True
+credit_g,0.1,0,residence_since,100,0,100,True,True
+credit_g,0.1,0,existing_credits,100,0,100,True,True
+credit_g,0.1,1,other_parties,100,907,920,True,False
+credit_g,0.1,1,personal_status,100,0,100,True,True
+credit_g,0.1,1,existing_credits,100,0,100,True,True
+credit_g,0.1,2,credit_amount,100,0,0,False,False
+credit_g,0.1,2,credit_history,100,0,100,True,True
+credit_g,0.1,2,existing_credits,100,0,100,True,True
+credit_g,0.2,0,age,200,0,200,True,True
+credit_g,0.2,0,residence_since,200,0,200,True,True
+credit_g,0.2,0,existing_credits,200,0,200,True,True
+credit_g,0.2,1,other_parties,200,907,928,True,False
+credit_g,0.2,1,personal_status,200,0,200,True,True
+credit_g,0.2,1,existing_credits,200,0,200,True,True
+credit_g,0.2,2,credit_amount,200,0,0,False,False
+credit_g,0.2,2,credit_history,200,0,200,True,True
+credit_g,0.2,2,existing_credits,200,0,200,True,True
+pima_diabetes,0.01,0,insu,8,0,0,False,False
+pima_diabetes,0.01,0,age,8,0,8,True,True
+pima_diabetes,0.01,0,mass,8,0,8,True,True
+pima_diabetes,0.01,1,skin,8,0,8,True,True
+pima_diabetes,0.01,1,pres,8,0,8,True,True
+pima_diabetes,0.01,1,pedi,8,0,8,True,True
+pima_diabetes,0.01,2,plas,8,0,8,True,True
+pima_diabetes,0.01,2,preg,8,0,8,True,True
+pima_diabetes,0.01,2,mass,8,0,8,True,True
+pima_diabetes,0.05,0,insu,38,0,0,False,False
+pima_diabetes,0.05,0,age,38,0,38,True,True
+pima_diabetes,0.05,0,mass,38,0,38,True,True
+pima_diabetes,0.05,1,skin,38,0,38,True,True
+pima_diabetes,0.05,1,pres,38,0,38,True,True
+pima_diabetes,0.05,1,pedi,38,0,38,True,True
+pima_diabetes,0.05,2,plas,38,0,38,True,True
+pima_diabetes,0.05,2,preg,38,0,38,True,True
+pima_diabetes,0.05,2,mass,38,0,38,True,True
+pima_diabetes,0.1,0,insu,77,0,0,False,False
+pima_diabetes,0.1,0,age,77,0,77,True,True
+pima_diabetes,0.1,0,mass,77,0,77,True,True
+pima_diabetes,0.1,1,skin,77,0,77,True,True
+pima_diabetes,0.1,1,pres,77,0,77,True,True
+pima_diabetes,0.1,1,pedi,77,0,77,True,True
+pima_diabetes,0.1,2,plas,77,0,77,True,True
+pima_diabetes,0.1,2,preg,77,0,77,True,True
+pima_diabetes,0.1,2,mass,77,0,77,True,True
+pima_diabetes,0.2,0,insu,154,0,0,False,False
+pima_diabetes,0.2,0,age,154,0,154,True,True
+pima_diabetes,0.2,0,mass,154,0,154,True,True
+pima_diabetes,0.2,1,skin,154,0,154,True,True
+pima_diabetes,0.2,1,pres,154,0,154,True,True
+pima_diabetes,0.2,1,pedi,154,0,154,True,True
+pima_diabetes,0.2,2,plas,154,0,154,True,True
+pima_diabetes,0.2,2,preg,154,0,154,True,True
+pima_diabetes,0.2,2,mass,154,0,154,True,True
+california_housing,0.01,0,Population,50,0,0,False,False
+california_housing,0.01,0,Longitude,50,0,50,True,True
+california_housing,0.01,0,AveOccup,50,0,0,False,False
+california_housing,0.01,1,AveBedrms,50,0,50,True,True
+california_housing,0.01,1,AveRooms,50,0,50,True,True
+california_housing,0.01,1,Latitude,50,0,50,True,True
+california_housing,0.01,2,HouseAge,50,0,50,True,True
+california_housing,0.01,2,MedInc,50,0,50,True,True
+california_housing,0.01,2,AveOccup,50,0,0,False,False
+california_housing,0.05,0,Population,250,0,0,False,False
+california_housing,0.05,0,Longitude,250,0,250,True,True
+california_housing,0.05,0,AveOccup,250,0,0,False,False
+california_housing,0.05,1,AveBedrms,250,0,250,True,True
+california_housing,0.05,1,AveRooms,250,0,250,True,True
+california_housing,0.05,1,Latitude,250,0,250,True,True
+california_housing,0.05,2,HouseAge,250,0,250,True,True
+california_housing,0.05,2,MedInc,250,0,250,True,True
+california_housing,0.05,2,AveOccup,250,0,0,False,False
+california_housing,0.1,0,Population,500,0,0,False,False
+california_housing,0.1,0,Longitude,500,0,500,True,True
+california_housing,0.1,0,AveOccup,500,0,0,False,False
+california_housing,0.1,1,AveBedrms,500,0,500,True,True
+california_housing,0.1,1,AveRooms,500,0,500,True,True
+california_housing,0.1,1,Latitude,500,0,500,True,True
+california_housing,0.1,2,HouseAge,500,0,500,True,True
+california_housing,0.1,2,MedInc,500,0,500,True,True
+california_housing,0.1,2,AveOccup,500,0,0,False,False
+california_housing,0.2,0,Population,1000,0,0,False,False
+california_housing,0.2,0,Longitude,1000,0,1000,True,True
+california_housing,0.2,0,AveOccup,1000,0,0,False,False
+california_housing,0.2,1,AveBedrms,1000,0,1000,True,True
+california_housing,0.2,1,AveRooms,1000,0,1000,True,True
+california_housing,0.2,1,Latitude,1000,0,1000,True,True
+california_housing,0.2,2,HouseAge,1000,0,1000,True,True
+california_housing,0.2,2,MedInc,1000,0,1000,True,True
+california_housing,0.2,2,AveOccup,1000,0,1000,True,True
+diabetes_progression,0.01,0,s2,4,0,4,True,True
+diabetes_progression,0.01,0,s6,4,0,4,True,True
+diabetes_progression,0.01,0,s3,4,0,4,True,True
+diabetes_progression,0.01,1,s1,4,0,4,True,True
+diabetes_progression,0.01,1,bp,4,0,4,True,True
+diabetes_progression,0.01,1,s4,4,0,4,True,True
+diabetes_progression,0.01,2,bmi,4,0,4,True,True
+diabetes_progression,0.01,2,sex,4,0,4,True,True
+diabetes_progression,0.01,2,s3,4,0,4,True,True
+diabetes_progression,0.05,0,s2,22,0,22,True,True
+diabetes_progression,0.05,0,s6,22,0,22,True,True
+diabetes_progression,0.05,0,s3,22,0,22,True,True
+diabetes_progression,0.05,1,s1,22,0,22,True,True
+diabetes_progression,0.05,1,bp,22,0,22,True,True
+diabetes_progression,0.05,1,s4,22,0,22,True,True
+diabetes_progression,0.05,2,bmi,22,0,22,True,True
+diabetes_progression,0.05,2,sex,22,0,22,True,True
+diabetes_progression,0.05,2,s3,22,0,22,True,True
+diabetes_progression,0.1,0,s2,44,0,44,True,True
+diabetes_progression,0.1,0,s6,44,0,44,True,True
+diabetes_progression,0.1,0,s3,44,0,44,True,True
+diabetes_progression,0.1,1,s1,44,0,44,True,True
+diabetes_progression,0.1,1,bp,44,0,44,True,True
+diabetes_progression,0.1,1,s4,44,0,44,True,True
+diabetes_progression,0.1,2,bmi,44,0,44,True,True
+diabetes_progression,0.1,2,sex,44,0,44,True,True
+diabetes_progression,0.1,2,s3,44,0,44,True,True
+diabetes_progression,0.2,0,s2,88,0,88,True,True
+diabetes_progression,0.2,0,s6,88,0,88,True,True
+diabetes_progression,0.2,0,s3,88,0,88,True,True
+diabetes_progression,0.2,1,s1,88,0,88,True,True
+diabetes_progression,0.2,1,bp,88,0,88,True,True
+diabetes_progression,0.2,1,s4,88,0,88,True,True
+diabetes_progression,0.2,2,bmi,88,0,88,True,True
+diabetes_progression,0.2,2,sex,88,0,88,True,True
+diabetes_progression,0.2,2,s3,88,0,88,True,True
