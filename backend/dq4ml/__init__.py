@@ -5,4 +5,4 @@ pandas, numpy, scikit-learn, scipy, imbalanced-learn and SQLAlchemy, so the
 same code runs inside the FastAPI backend and inside the browser (Pyodide).
 """
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
