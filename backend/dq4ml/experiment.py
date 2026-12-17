@@ -25,19 +25,19 @@ from sklearn.impute import SimpleImputer
 from sklearn.model_selection import train_test_split
 
 from . import __version__
-from .corruption import SEVERITY_PRESETS, inject_imbalance, inject_missing, inject_outliers, resolve_severity
+from .corruption import DUPLICATE_MODES, PAPER_ISSUES, SEVERITY_PRESETS, inject_duplicates, inject_imbalance, inject_mislabeled, inject_missing, inject_outliers, resolve_severity
 from .errors import DQError
 from .explain import explain_condition, tree_rows_allowed
 from .limits import SERVER_LIMITS
 from .metrics import classification_metrics, default_primary, metric_info, regression_metrics, score_outputs
 from .models import MODELS, build_pipeline, validate_params
 from .recovery import compare_conditions
-from .remediation import CATALOG, method_params, remediate_imbalance, remediate_missing, remediate_outliers
+from .remediation import CATALOG, PAPER_STRATEGIES, method_params, remediate_duplicates, remediate_imbalance, remediate_mislabeled, remediate_missing, remediate_outliers
 from .schema import analyze_target, prepare_xy
 from .stats import adjust_family, mcnemar, paired_t, wilcoxon_paired
 from .utils import fingerprint, jsonsafe, utcnow_iso
 
-ISSUES = ("missing", "imbalance", "outliers")
+ISSUES = ("missing", "outliers", "duplicates", "mislabeled", "imbalance")
 CONDITIONS = ("baseline", "corrupted", "remediated")
 MISSING_PLACEHOLDER_NUM = 0.0
 MISSING_PLACEHOLDER_CAT = "__missing__"
@@ -51,6 +51,11 @@ def library_versions():
         imb = imblearn.__version__
     except Exception:
         imb = None
+    try:
+        import xgboost
+        xgb_v = xgboost.__version__
+    except Exception:
+        xgb_v = None
     return {
         "dq4ml": __version__,
         "python": platform.python_version(),
@@ -58,6 +63,7 @@ def library_versions():
         "pandas": pd.__version__,
         "scikit-learn": sklearn.__version__,
         "scipy": scipy.__version__,
+        "xgboost": xgb_v,
         "imbalanced-learn": imb,
         "runtime": "pyodide (browser)" if sys.platform == "emscripten" else f"cpython ({platform.system()})",
     }
@@ -79,9 +85,9 @@ def normalize_config(cfg: dict, df: pd.DataFrame, schema: list, limits=SERVER_LI
 
     issue = cfg.get("issue")
     if issue not in ISSUES:
-        raise DQError("Choose a data quality issue: missing, imbalance or outliers.", code="bad_issue")
-    if issue == "imbalance" and task != "classification":
-        raise DQError("Class imbalance only applies to classification targets.", code="bad_issue")
+        raise DQError("Choose a data quality issue: missing, outliers, duplicates, mislabeled or imbalance.", code="bad_issue")
+    if issue in ("imbalance", "mislabeled") and task != "classification":
+        raise DQError(f"{issue.capitalize()} only applies to classification targets.", code="bad_issue")
 
     model = (cfg.get("model") or {}).get("name")
     if model not in MODELS:
@@ -125,6 +131,13 @@ def normalize_config(cfg: dict, df: pd.DataFrame, schema: list, limits=SERVER_LI
         method = corr.get("method", "extreme")
         magnitude = float(corr.get("magnitude", 5.0 if method == "extreme" else 3.0))
         c_out.update({"columns": cols, "method": method, "magnitude": magnitude})
+    elif issue == "duplicates":
+        dmode = corr.get("duplicate_mode", "mixed")
+        if dmode not in DUPLICATE_MODES:
+            raise DQError("Duplicate mode must be 'mixed' or 'exact'.", code="bad_mode")
+        c_out.update({"duplicate_mode": dmode})
+    elif issue == "mislabeled":
+        pass
     else:
         c_out.update({"minority_class": None if corr.get("minority_class") in (None, "") else str(corr.get("minority_class"))})
 
@@ -274,6 +287,10 @@ def run_once(cfg, X, y, prep, classes, seed, progress=None, want_models=False):
         y_co = y_tr.copy()
     elif issue == "imbalance":
         X_co, y_co, corr_report = inject_imbalance(X_tr, y_tr, c["minority_class"], c["value"], rng)
+    elif issue == "duplicates":
+        X_co, y_co, corr_report = inject_duplicates(X_tr, y_tr, c["value"], rng, c.get("duplicate_mode", "mixed"))
+    elif issue == "mislabeled":
+        X_co, y_co, corr_report = inject_mislabeled(X_tr, y_tr, c["value"], rng)
     else:
         X_co, corr_report = inject_outliers(X_tr, c["columns"], c["value"], c["magnitude"], c["method"], rng)
         y_co = y_tr.copy()
@@ -290,8 +307,12 @@ def run_once(cfg, X, y, prep, classes, seed, progress=None, want_models=False):
         X_re, y_re, rem_report = remediate_missing(X_co, y_co, r["method"], r["params"], num_cols, cat_cols, cfg["task_type"])
     elif issue == "imbalance":
         X_re, y_re, rem_report = remediate_imbalance(X_co, y_co, r["method"], r["params"], num_cols, cat_cols, seed)
+    elif issue == "duplicates":
+        X_re, y_re, rem_report = remediate_duplicates(X_co, y_co, r["method"], r["params"], num_cols, cat_cols, cfg["task_type"], seed=seed)
+    elif issue == "mislabeled":
+        X_re, y_re, rem_report = remediate_mislabeled(X_co, y_co, r["method"], r["params"], num_cols, cat_cols, cfg["task_type"], seed=seed)
     else:
-        X_re, y_re, rem_report = remediate_outliers(X_co, y_co, r["method"], r["params"], r["columns"], cfg["task_type"])
+        X_re, y_re, rem_report = remediate_outliers(X_co, y_co, r["method"], r["params"], r["columns"], cfg["task_type"], seed=seed)
     if progress:
         progress("remediated", "Remediation applied")
 
@@ -522,6 +543,10 @@ def preview_corruption(df, schema, cfg, limits=SERVER_LIMITS):
         y_co = y_tr
     elif cfg["issue"] == "imbalance":
         X_co, y_co, rep = inject_imbalance(X_tr, y_tr, c["minority_class"], c["value"], rng)
+    elif cfg["issue"] == "duplicates":
+        X_co, y_co, rep = inject_duplicates(X_tr, y_tr, c["value"], rng, c.get("duplicate_mode", "mixed"))
+    elif cfg["issue"] == "mislabeled":
+        X_co, y_co, rep = inject_mislabeled(X_tr, y_tr, c["value"], rng)
     else:
         X_co, rep = inject_outliers(X_tr, c["columns"], c["value"], c["magnitude"], c["method"], rng)
         y_co = y_tr
@@ -542,10 +567,26 @@ def preview_corruption(df, schema, cfg, limits=SERVER_LIMITS):
             out["remediation"] = rrep
         except DQError as e:
             out["remediation_error"] = e.message
+    elif cfg["issue"] == "duplicates":
+        r = cfg["remediation"]
+        try:
+            X_re, _, rrep = remediate_duplicates(X_co, y_co, r["method"], r["params"], num_cols, cat_cols, cfg["task_type"], seed=seed)
+            out["remediation"] = rrep
+            out["remediated_sample"] = X_re.head(8).to_dict(orient="records")
+        except DQError as e:
+            out["remediation_error"] = e.message
+    elif cfg["issue"] == "mislabeled":
+        r = cfg["remediation"]
+        try:
+            X_re, _, rrep = remediate_mislabeled(X_co, y_co, r["method"], r["params"], num_cols, cat_cols, cfg["task_type"], seed=seed)
+            out["remediation"] = rrep
+            out["remediated_sample"] = X_re.head(8).to_dict(orient="records")
+        except DQError as e:
+            out["remediation_error"] = e.message
     else:
         r = cfg["remediation"]
         try:
-            X_re, _, rrep = remediate_outliers(X_co, y_co, r["method"], r["params"], r["columns"], cfg["task_type"])
+            X_re, _, rrep = remediate_outliers(X_co, y_co, r["method"], r["params"], r["columns"], cfg["task_type"], seed=seed)
             out["remediation"] = rrep
             out["remediated_sample"] = X_re.head(8).to_dict(orient="records")
         except DQError as e:

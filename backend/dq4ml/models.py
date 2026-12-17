@@ -1,26 +1,91 @@
 """Model registry: the machine learning algorithms and their tunable hyperparameters."""
+import numpy as np
+from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import LabelEncoder, OneHotEncoder, StandardScaler
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 from .errors import DQError
 
+# Five classification models evaluated in the research paper
+PAPER_MODELS = (
+    "logistic_regression",
+    "decision_tree",
+    "random_forest",
+    "svm",
+    "xgboost",
+)
+
+
+class XGBLabelWrapper(BaseEstimator, ClassifierMixin):
+    """Thin scikit-learn compatible wrapper around xgboost.XGBClassifier.
+
+    Encodes string target labels to 0..K-1 on fit and decodes predictions back
+    to original string labels so XGBoost behaves identically to sklearn classifiers
+    in both FastAPI server and Pyodide browser runtimes.
+    """
+
+    def __init__(self, n_estimators=100, max_depth=4, learning_rate=0.1, random_state=42):
+        self.n_estimators = n_estimators
+        self.max_depth = max_depth
+        self.learning_rate = learning_rate
+        self.random_state = random_state
+
+    def fit(self, X, y):
+        try:
+            from xgboost import XGBClassifier
+        except Exception as exc:
+            raise DQError(
+                f"XGBoost is not installed in this Python runtime ({exc}). Install xgboost>=2.0.",
+                code="missing_dependency",
+            )
+        y_str = np.asarray(y).astype(str)
+        self._le = LabelEncoder()
+        y_enc = self._le.fit_transform(y_str)
+        self.classes_ = self._le.classes_
+        n_classes = len(self.classes_)
+        objective = "binary:logistic" if n_classes == 2 else "multi:softprob"
+        kwargs = {
+            "n_estimators": int(self.n_estimators),
+            "max_depth": int(self.max_depth),
+            "learning_rate": float(self.learning_rate),
+            "random_state": int(self.random_state),
+            "objective": objective,
+            "eval_metric": "logloss" if n_classes == 2 else "mlogloss",
+            "n_jobs": 1,
+            "tree_method": "hist",
+            "verbosity": 0,
+        }
+        if n_classes > 2:
+            kwargs["num_class"] = n_classes
+        self._clf = XGBClassifier(**kwargs)
+        self._clf.fit(np.asarray(X, dtype=float), y_enc)
+        return self
+
+    def predict(self, X):
+        pred_enc = self._clf.predict(np.asarray(X, dtype=float))
+        return self._le.inverse_transform(np.asarray(pred_enc, dtype=int))
+
+    def predict_proba(self, X):
+        return self._clf.predict_proba(np.asarray(X, dtype=float))
+
+
 MODELS = {
-    # ---------------- classification
+    # ---------------- classification (five paper models first)
     "logistic_regression": {
-        "label": "Logistic Regression", "task": "classification", "scale": True, "family": "linear",
+        "label": "Logistic Regression", "task": "classification", "scale": True, "family": "linear", "paper": True,
         "params": {
             "C": {"type": "float", "default": 1.0, "min": 0.0001, "max": 1000, "help": "Inverse regularisation strength"},
             "max_iter": {"type": "int", "default": 1000, "min": 100, "max": 10000},
         },
     },
     "decision_tree": {
-        "label": "Decision Tree", "task": "classification", "scale": False, "family": "tree",
+        "label": "Decision Tree", "task": "classification", "scale": False, "family": "tree", "paper": True,
         "params": {
             "max_depth": {"type": "int_or_none", "default": None, "min": 1, "max": 50},
             "min_samples_leaf": {"type": "int", "default": 1, "min": 1, "max": 100},
@@ -28,40 +93,48 @@ MODELS = {
         },
     },
     "random_forest": {
-        "label": "Random Forest", "task": "classification", "scale": False, "family": "tree",
+        "label": "Random Forest", "task": "classification", "scale": False, "family": "tree", "paper": True,
         "params": {
             "n_estimators": {"type": "int", "default": 100, "min": 10, "max": 300},
             "max_depth": {"type": "int_or_none", "default": None, "min": 1, "max": 50},
             "min_samples_leaf": {"type": "int", "default": 1, "min": 1, "max": 100},
         },
     },
-    "knn": {
-        "label": "K-Nearest Neighbors", "task": "classification", "scale": True, "family": "kernel",
-        "params": {
-            "n_neighbors": {"type": "int", "default": 5, "min": 1, "max": 50},
-            "weights": {"type": "choice", "default": "uniform", "choices": ["uniform", "distance"]},
-        },
-    },
     "svm": {
-        "label": "Support Vector Machine", "task": "classification", "scale": True, "family": "kernel",
+        "label": "Support Vector Machine", "task": "classification", "scale": True, "family": "kernel", "paper": True,
         "params": {
             "C": {"type": "float", "default": 1.0, "min": 0.001, "max": 1000},
             "kernel": {"type": "choice", "default": "rbf", "choices": ["rbf", "linear"]},
         },
     },
+    "xgboost": {
+        "label": "XGBoost", "task": "classification", "scale": False, "family": "kernel", "paper": True,
+        "params": {
+            "n_estimators": {"type": "int", "default": 100, "min": 10, "max": 300},
+            "max_depth": {"type": "int", "default": 4, "min": 1, "max": 16},
+            "learning_rate": {"type": "float", "default": 0.1, "min": 0.01, "max": 1.0},
+        },
+    },
+    "knn": {
+        "label": "K-Nearest Neighbors", "task": "classification", "scale": True, "family": "kernel", "paper": False,
+        "params": {
+            "n_neighbors": {"type": "int", "default": 5, "min": 1, "max": 50},
+            "weights": {"type": "choice", "default": "uniform", "choices": ["uniform", "distance"]},
+        },
+    },
     # ---------------- regression
     "linear_regression": {
-        "label": "Linear Regression", "task": "regression", "scale": True, "family": "linear", "params": {},
+        "label": "Linear Regression", "task": "regression", "scale": True, "family": "linear", "paper": False, "params": {},
     },
     "decision_tree_regressor": {
-        "label": "Decision Tree Regressor", "task": "regression", "scale": False, "family": "tree",
+        "label": "Decision Tree Regressor", "task": "regression", "scale": False, "family": "tree", "paper": False,
         "params": {
             "max_depth": {"type": "int_or_none", "default": None, "min": 1, "max": 50},
             "min_samples_leaf": {"type": "int", "default": 1, "min": 1, "max": 100},
         },
     },
     "random_forest_regressor": {
-        "label": "Random Forest Regressor", "task": "regression", "scale": False, "family": "tree",
+        "label": "Random Forest Regressor", "task": "regression", "scale": False, "family": "tree", "paper": False,
         "params": {
             "n_estimators": {"type": "int", "default": 100, "min": 10, "max": 300},
             "max_depth": {"type": "int_or_none", "default": None, "min": 1, "max": 50},
@@ -69,7 +142,7 @@ MODELS = {
         },
     },
     "knn_regressor": {
-        "label": "K-Nearest Neighbors Regressor", "task": "regression", "scale": True, "family": "kernel",
+        "label": "K-Nearest Neighbors Regressor", "task": "regression", "scale": True, "family": "kernel", "paper": False,
         "params": {
             "n_neighbors": {"type": "int", "default": 5, "min": 1, "max": 50},
             "weights": {"type": "choice", "default": "uniform", "choices": ["uniform", "distance"]},
@@ -118,6 +191,8 @@ def build_estimator(name: str, params: dict, seed: int):
         return KNeighborsClassifier(**p)
     if name == "svm":
         return SVC(C=p["C"], kernel=p["kernel"], gamma="scale", random_state=seed)
+    if name == "xgboost":
+        return XGBLabelWrapper(random_state=seed, **p)
     if name == "linear_regression":
         return LinearRegression()
     if name == "decision_tree_regressor":

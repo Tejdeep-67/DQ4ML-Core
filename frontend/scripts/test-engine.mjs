@@ -74,8 +74,27 @@ t = Date.now();
 const r2 = call("run", { config: { dataset_id: wine.id, target: "quality", task_type: "regression", issue: "missing",
   corruption: { severity: "medium" }, remediation: { method: "knn" }, model: { name: "knn_regressor" }, explain: { rows: 15, kernel_samples: 256 } } });
 check(r2.status === "completed" && r2.result.primary_metric === "rmse", `regression KNN-imputation run in ${((Date.now() - t) / 1000).toFixed(1)}s, RMSE base ${r2.result.comparison.rmse.baseline.toFixed(4)}`);
+
+// Paper-matched Controlled Experiment Study (5 models incl. real XGBoost + S1 vs S2 + stats)
+t = Date.now();
+const study = call("run_study", {
+  config: {
+    dataset_id: bc.id,
+    target: "diagnosis",
+    issue: "mislabeled",
+    severity: "medium",
+    models: ["logistic_regression", "decision_tree", "random_forest", "svm", "xgboost"],
+    repeats: 2,
+  },
+});
+check(study.status === "completed" && study.result.kind === "paper_study", `paper study (5 models incl. real XGBoost) in ${((Date.now() - t) / 1000).toFixed(1)}s`);
+check(Boolean(study.result.per_model.xgboost?.conditions?.clean?.f1?.mean), `XGBoost clean F1 = ${(study.result.per_model.xgboost?.conditions?.clean?.f1?.mean * 100).toFixed(2)}%`);
+check(study.result.statistical_comparisons.length === 8, "8 paired statistical comparisons computed at alpha=0.05");
+const qc = call("quality_check", { id: bc.id, target: "diagnosis" });
+check(qc.score.overall > 80 && qc.markdown.length > 50, `quality_check RPC score ${qc.score.overall}`);
+
 const hist = call("history");
-check(hist.length === 2, "history has 2 experiments");
+check(hist.length === 3, "history has 3 experiments");
 const again = call("get_experiment", { id: exp.id });
 check(JSON.stringify(again.result.comparison) === JSON.stringify(res.comparison), "experiment reloads from SQLite");
 console.log(failures ? `${failures} check(s) failed` : "all engine checks passed");

@@ -11,8 +11,10 @@ type Sweep = "none" | "remediation" | "severity" | "model";
 
 const ISSUE_HINT: Record<Issue, string> = {
   missing: "Blank out cells at random (MCAR) in the training data",
-  imbalance: "Undersample one class in the training data",
   outliers: "Push numeric values far outside their normal range",
+  duplicates: "Replicate selected rows in the training data",
+  mislabeled: "Flip target class labels in the training data",
+  imbalance: "Undersample one class in the training data",
 };
 
 function ParamInput({ name, spec, value, onChange }: { name: string; spec: ParamSpec; value: unknown; onChange: (v: number | string | null) => void }) {

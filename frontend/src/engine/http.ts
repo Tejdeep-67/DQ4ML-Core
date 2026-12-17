@@ -1,5 +1,5 @@
 // REST client for the FastAPI backend (used by `npm run build:server` and local development).
-import type { Engine, ExperimentConfig, HistoryFilters } from "./types";
+import type { Engine, ExperimentConfig, HistoryFilters, PaperStudyConfig } from "./types";
 import { EngineError } from "./types";
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ?? "";
@@ -59,6 +59,11 @@ export function createHttpEngine(): Engine {
     deleteDataset: (id) => request("DELETE", `/api/datasets/${id}`),
     validate: (cfg: ExperimentConfig) => request("POST", "/api/experiments/validate", cfg),
     corruptPreview: (cfg) => request("POST", "/api/experiments/remediate", cfg),
+    qualityCheck: (id, target) => request("POST", `/api/datasets/${id}/quality${qs({ target })}`),
+    runStudy: async (cfg: PaperStudyConfig, onProgress) => {
+      onProgress?.("running", "Running Controlled Experiment Study on FastAPI backend (Clean vs Degraded vs S1 vs S2 across models)");
+      return request("POST", "/api/experiments/study", cfg);
+    },
     run: async (cfg, onProgress) => {
       onProgress?.("running", "Running on the server: baseline, corrupted and remediated conditions");
       return request("POST", "/api/experiments/run", cfg);

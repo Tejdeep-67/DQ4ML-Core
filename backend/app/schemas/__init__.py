@@ -24,6 +24,7 @@ class CorruptionConfig(BaseModel):
     method: Optional[Literal["extreme", "iqr"]] = None
     magnitude: Optional[float] = None
     minority_class: Optional[str] = None
+    duplicate_mode: Optional[Literal["mixed", "exact"]] = None
 
 
 class RemediationConfig(BaseModel):
@@ -52,7 +53,7 @@ class ExperimentConfig(BaseModel):
     dataset_id: str
     target: str
     task_type: Optional[Literal["classification", "regression"]] = None
-    issue: Literal["missing", "imbalance", "outliers"]
+    issue: Literal["missing", "outliers", "duplicates", "mislabeled", "imbalance"]
     corruption: CorruptionConfig = Field(default_factory=CorruptionConfig)
     remediation: RemediationConfig
     model: ModelConfig
@@ -69,6 +70,30 @@ class ExperimentConfig(BaseModel):
         # drop unset optional corruption fields so engine defaults apply
         d["corruption"] = {k: v for k, v in d["corruption"].items() if v is not None}
         return d
+
+
+
+
+class PaperStudyConfig(BaseModel):
+    dataset_id: str
+    target: str
+    issue: Literal["missing", "outliers", "duplicates", "mislabeled"]
+    severity: Literal["low", "medium", "high"] = "medium"
+    strategy_1: Optional[str] = None
+    strategy_2: Optional[str] = None
+    strategy_1_params: Dict[str, Any] = Field(default_factory=dict)
+    strategy_2_params: Dict[str, Any] = Field(default_factory=dict)
+    models: Optional[List[str]] = None
+    test_size: float = 0.2
+    seed: int = 42
+    repeats: int = 5
+    primary_metric: Literal["accuracy", "precision", "recall", "f1", "roc_auc"] = "f1"
+    positive_label: Optional[str] = None
+    duplicate_mode: Literal["mixed", "exact"] = "mixed"
+    include_severity_sweep: bool = False
+    max_rows: Optional[int] = None
+    label: Optional[str] = None
+    study_id: Optional[str] = None
 
 
 class CompareRequest(BaseModel):

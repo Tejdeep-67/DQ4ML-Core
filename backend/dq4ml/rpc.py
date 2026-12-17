@@ -53,6 +53,10 @@ class Rpc:
             return s.corrupt_preview(WS, p["config"])
         if method == "run":
             return s.run(WS, p["config"], progress=progress)
+        if method == "run_study":
+            return s.run_study(WS, p["config"], progress=progress)
+        if method == "quality_check":
+            return s.quality_check(WS, p["id"], p.get("target"))
         if method == "get_experiment":
             return s.get_experiment(WS, p["id"])
         if method == "section":

@@ -59,6 +59,14 @@ def update_schema(dataset_id: str, body: SchemaUpdate, service: Service = Depend
     return service.update_schema(ws, dataset_id, overrides, body.target, body.task_type)
 
 
+
+@router.post("/{dataset_id}/quality")
+def quality_check(dataset_id: str, target: str | None = None,
+                  service: Service = Depends(get_service), ws: str = Depends(get_workspace)):
+    """Run pre-training data quality checks (dq4ml.quality) on an uploaded dataset."""
+    return service.quality_check(ws, dataset_id, target)
+
+
 @router.delete("/{dataset_id}")
 def delete_dataset(dataset_id: str, service: Service = Depends(get_service), ws: str = Depends(get_workspace)):
     return service.delete_dataset(ws, dataset_id)

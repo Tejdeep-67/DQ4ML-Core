@@ -1,116 +1,66 @@
-# User guide
+# DQ4ML-Core User Guide
 
-This guide walks through one complete experiment on the live site
-(https://dq4ml-core.netlify.app) or a local copy. The screens are the same in both;
-the only difference is where the Python code runs.
+## Controlled Experiments (7-Step Guided Workflow)
 
-## 1. Open the platform
+Open the home page (**Controlled Experiments**) and follow the 7 numbered steps:
 
-No registration. On the hosted site the header shows **Starting engine** with a progress
-bar while the Python runtime loads (about 44 MB of files the first time, cached afterwards). When
-the badge reads **Python engine · in browser** you can start. On a local install with the
-FastAPI backend the badge reads **FastAPI backend**.
+### Step 1 — Upload Dataset
+- Click **Upload CSV** to load any clean tabular classification CSV from your computer, **or** click a built-in dataset such as **Breast Cancer Wisconsin (569 rows)** (~5 seconds for a full 5-model study) or **Adult Income (10,000 rows)**.
+- Confirm the **Classification Target Column** (binary or multiclass).
 
-Your datasets and experiments are kept in this browser (hosted) or in the backend's
-SQLite database under a random id for this browser (local). Nobody else can see them.
-Only one tab can use the local database at a time.
+### Step 2 — Select Data Quality Issue
+Pick one of the four paper-evaluated tabular issues:
+1. **Missing Values** — randomly blanks out training feature cells (MCAR).
+2. **Outliers** — injects extreme numerical anomalies (`mean ± 5σ`) into training numeric columns.
+3. **Duplicate Records** — replicates sampled training rows (70% exact + 30% slight-jitter near-duplicates).
+4. **Mislabeled Data** — flips target class labels on selected training rows (test labels remain untouched).
 
-## 2. Load data — *Datasets*
+### Step 3 — Select Severity
+- Choose **Low (5%)**, **Medium (10%)**, or **High (20%)**.
+- Optionally tick **Include Low / Medium / High Severity Curve (Paper Table VI)** to plot degradation and remediation across all three levels.
 
-- **Upload a CSV**: drag a file onto the upload box or click it. A header row is required.
-  The delimiter (comma, semicolon, tab, pipe) and encoding (UTF-8, Latin-1) are detected.
-  Files that are empty, too large, have duplicate or missing column names, or too few rows
-  are rejected with a message saying why.
-- **Sample datasets**: *Load* imports one of the bundled public datasets with its target
-  already set (Breast Cancer, Adult Income 10k, Wine Quality, Diabetes, California Housing).
+### Step 4 — Apply Remediation (Strategy 1 vs Strategy 2)
+The paper's canonical Strategy 1 (baseline) and Strategy 2 (advanced) are pre-selected automatically for your chosen issue:
+- **Missing Values:** Median/Mode Imputation vs KNN Imputation
+- **Outliers:** IQR Capping vs Isolation Forest Treatment
+- **Duplicate Records:** Exact Duplicate Removal vs Near-Duplicate & Conflict Consolidation
+- **Mislabeled Data:** Out-of-Fold Confidence Filtering vs Cross-Validated Label Correction
 
-## 3. Check the data — *Dataset page*
+Both strategies are fitted strictly on the degraded training partition (zero test leakage). You may also swap either dropdown to test alternative catalog methods.
 
-- **Target and task type**: pick the column to predict. The task type is suggested
-  (few distinct values → classification) and can be changed. The panel explains when a
-  target cannot be used (constant, identifier, a class with fewer than two rows, too many
-  classes…). Rows with a missing target are left out of experiments and counted.
-- **Profile**: row/feature counts, missing cells, duplicates, the target's class balance or
-  distribution, a histogram for every numeric feature with IQR outliers highlighted, and the
-  most frequent categories of each categorical feature.
-- **Data quality**: issues already present in the file — missing values per column and their
-  pattern, potential outliers, class imbalance, excluded identifier/constant columns.
-- **Preview**: the first 50 rows exactly as uploaded.
-- **Columns & types**: change a column's type (numeric ↔ categorical) or exclude it.
+### Step 5 — Run Models
+All **5 classification models** from the paper are enabled by default:
+- Logistic Regression
+- Decision Tree
+- Random Forest
+- Support Vector Machine (SVM)
+- XGBoost
 
-## 4. Configure — *New experiment*
+Adjust repeated stratified splits (default **5 repeats** for paired statistical power), test split ratio (default **20%**), primary metric (default **F1-score**), and random seed (default **42**), then click **Run Controlled Experiment**.
 
-1. **Data quality issue**: missing values, class imbalance (classification only) or outliers
-   (needs a numeric feature).
-2. **Severity**: low / medium / high presets or a custom value. For missing values and
-   outliers this is the share of training cells or rows affected; for imbalance it is the
-   majority : minority ratio. Optional: which columns to corrupt, the missingness pattern,
-   the outlier method and magnitude, which class to reduce.
-3. **Remediation**: the techniques for the chosen issue, with their parameters
-   (e.g. *k* for KNN imputation or SMOTE).
-4. **Model** and its hyper-parameters.
-5. **Settings**: test size, random seed, number of repeated runs, primary metric, positive
-   class (binary problems), SHAP on/off and how many test rows to explain, an optional label.
-   *Run as a study* runs one experiment per remediation method, severity level or model with
-   everything else fixed and opens them side by side.
+### Step 6 — Compare Results
+Inspect:
+- **KPI Summary Cards:** Clean Baseline, Degraded Drop, Strategy 1, and Strategy 2 (with BEST badge & recovery %).
+- **Data-Driven Remediation Recommendation:** Plain-English verdict with p-value significance badge (`α = 0.05`) plus most sensitive and most resilient models.
+- **Cross-Model Grouped Bar Chart:** Switch live between Accuracy, Precision, Recall, F1-score, and ROC-AUC.
+- **Aggregate Table (Tables II–V)** & **Per-Model Breakdown Table (Table VII)**.
+- **Statistical Significance Panel (Table VIII, α = 0.05):** Paired t-test & Wilcoxon signed-rank p-values, mean differences, and 95% confidence intervals.
 
-**Preview** shows, on the first split, how many cells or rows the corruption changes and a few
-rows before corruption, after corruption and after remediation. Nothing is saved.
+### Step 7 — Download Results
+Export verified outputs with one click:
+- **Download Metrics CSV** — clean spreadsheet of aggregate and per-model metrics across all 4 conditions.
+- **Research Summary (.md)** — formatted Markdown report with tables and recommendation.
+- **Full JSON** — complete reproducible experiment record.
 
-**Run experiment** trains the models; progress messages appear in the bar at the bottom.
-Small datasets take a few seconds. Random forests on thousands of rows with many repeats can
-take a minute or more in the browser.
+---
 
-## 5. Read the results — *Results*
+## Quality Checks (Supporting Pre-Training Feature)
 
-- **Three condition cards**: the primary metric for baseline, corrupted and remediated
-  (mean over runs, with standard deviation and median), and the difference from baseline.
-- **Recovery**: how much of the corruption loss the remediation won back, with a status:
-  *fully recovered*, *partially recovered*, *exceeded baseline*, *no recovery*, *remediation
-  made it worse*, or — when there was nothing to recover — *corruption caused no loss* /
-  *loss below measurable change* (no percentage is shown in those cases).
-- **What corruption cost and what remediation won back**: the three values on one axis.
-- **All metrics**: chart and table for every metric, with recovery per metric.
-- **Per-run chart**: the primary metric in each run. If one run differs a lot from the others
-  a warning appears, because the mean can then be misleading.
-- **Classification detail**: confusion matrices, per-class F1 and recall, ROC curves (run 1).
-  **Regression detail**: predicted vs actual and absolute-error quantiles.
-- **Training data in each condition** and **Remediation statistics**: how many cells were
-  injected or imputed, rows added or removed, class distributions.
-- **Experiment configuration**: everything needed to reproduce the run, including library versions.
+Open **Quality Checks** in the top navigation bar to audit an existing dataset *before* training:
+1. Pick an uploaded dataset or click a one-click sample audit.
+2. Optionally choose the target column (enables label-quality and target-leakage checks).
+3. Click **Run Quality Checks** to inspect the 0–100 score, A–F grade, dimension bars, and filterable findings (`error` / `warning` / `info`), and download JSON or Markdown reports.
 
-Use **JSON** to download the whole saved experiment. The page address contains the
-experiment id, so it can be bookmarked or refreshed.
+## Experiment History
 
-## 6. Statistics and SHAP — *Statistics & SHAP*
-
-- **Research interpretation**: a short paragraph built from this experiment's numbers.
-- **McNemar's test** (classification) or **Wilcoxon on paired errors** (regression), on the
-  run-1 test rows, for baseline vs corrupted, corrupted vs remediated and baseline vs
-  remediated, with Holm-adjusted p-values. When a test cannot be computed (for example no
-  discordant pairs) the table says why.
-- **Across repeated runs**: Wilcoxon signed-rank and paired t-test on the per-run values. With
-  fewer than 6 runs Wilcoxon cannot reach p < 0.05; the page says so instead of showing a
-  meaningless p-value. Use 7 or more runs if you want this test.
-- **SHAP**: the method used for each model and its additivity error, mean |SHAP| per feature
-  for the three models side by side, and a beeswarm per condition (each dot is one test row,
-  coloured by the feature's value).
-
-## 7. History and comparison
-
-- **History** lists every experiment (completed and failed) with search and filters by issue,
-  task, model and status. Tick two or more and press **Compare**. Delete one experiment or
-  clear everything.
-- **Compare** groups experiments by task type (classification scores are never ranked against
-  regression errors), shows what varies between them, a metric chart and a recovery chart,
-  a table, rankings, and pairwise McNemar / Wilcoxon tests where the experiments share the
-  same test rows or seeds.
-
-## 8. Good practice
-
-- Compare remediation methods on the same dataset, split seed, severity and model (a study
-  does this for you).
-- Use several runs; look at the median and the per-run chart, not only the mean.
-- A non-significant test means no difference was detected with this data, not that the
-  methods are equivalent.
-- Results describe this dataset and setting; they don't show that a method is best in general.
+Open **History** to search, filter by issue/model/status, reopen any past Controlled Experiment or single-model run, or delete old records.

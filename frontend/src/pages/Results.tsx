@@ -2,7 +2,9 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, GitCompareArrows } from "luci
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ConfusionMatrix, MetricBars, PredScatter, RocChart, RunsChart } from "../components/charts";
+import { ArrowLeft } from "lucide-react";
 import { ExperimentHeader } from "../components/ExperimentHeader";
+import { StudyResultsView } from "../components/StudyResultsView";
 import { Card, ConditionDot, ConditionLegend, ErrorBox, KV, Loading, Notice, RecoveryBadge, Tabs, Tip } from "../components/ui";
 import { CONDITIONS, type Condition, type Experiment, type MetricComparison } from "../engine";
 import {
@@ -17,6 +19,22 @@ export default function Results() {
   if (exp.loading && !exp.data) return <Loading text={exp.waiting ? "Waiting for the Python engine to open your saved experiment" : "Loading experiment"} />;
   if (exp.error) return <ErrorBox error={exp.error} title="Experiment not available" action={<Link to="/history" className="btn-secondary">Open history</Link>} />;
   const e = exp.data!;
+  const isPaperStudy = (e.result as unknown as { kind?: string } | null)?.kind === "paper_study";
+  if (isPaperStudy) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <Link to="/history" className="btn-ghost text-xs px-2.5 py-1.5">
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to History
+          </Link>
+          <Link to="/" className="btn-secondary text-xs px-3 py-1.5">
+            New Controlled Experiment
+          </Link>
+        </div>
+        <StudyResultsView experiment={e} />
+      </div>
+    );
+  }
   return (
     <div>
       <ExperimentHeader e={e} />

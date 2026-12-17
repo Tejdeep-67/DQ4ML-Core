@@ -9,8 +9,8 @@ export const CONDITION_HINT: Record<Condition, string> = {
   remediated: "Corrupted training data after remediation",
 };
 
-export const ISSUE_LABEL: Record<Issue, string> = { missing: "Missing values", imbalance: "Class imbalance", outliers: "Outliers" };
-export const ISSUE_SHORT: Record<Issue, string> = { missing: "Missing", imbalance: "Imbalance", outliers: "Outliers" };
+export const ISSUE_LABEL: Record<Issue, string> = { missing: "Missing Values", outliers: "Outliers", duplicates: "Duplicate Records", mislabeled: "Mislabeled Data", imbalance: "Class Imbalance" };
+export const ISSUE_SHORT: Record<Issue, string> = { missing: "Missing", outliers: "Outliers", duplicates: "Duplicates", mislabeled: "Mislabeled", imbalance: "Imbalance" };
 export const TASK_LABEL: Record<TaskType, string> = { classification: "Classification", regression: "Regression" };
 
 export function fmt(v: number | null | undefined, digits = 4): string {

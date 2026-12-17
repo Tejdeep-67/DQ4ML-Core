@@ -73,7 +73,7 @@ export default function History() {
       <Card pad={false}>
         {list.loading && !list.data ? <div className="px-6"><Loading text={status.phase === "loading" ? "Waiting for the engine" : "Loading"} /></div> : list.error ? <div className="p-5"><ErrorBox error={list.error} /></div> : rows.length === 0 ? (
           <Empty icon={<HistoryIcon className="h-5 w-5" />} title={Object.values(filters).some(Boolean) ? "No experiments match these filters" : "No saved experiments yet"}
-            action={<Link to="/experiment/new" className="btn-primary">Run an experiment</Link>}>Completed and failed experiments appear here automatically.</Empty>
+            action={<Link to="/" className="btn-primary">Run Controlled Experiment</Link>}>Completed and failed experiments appear here automatically.</Empty>
         ) : (
           <>
             <div className="hidden overflow-x-auto md:block">
@@ -86,7 +86,7 @@ export default function History() {
                       <td className="max-w-[230px]"><Link to={`/experiments/${r.id}`} className="font-medium text-ink hover:text-accent">{r.label || r.dataset_name}</Link><div className="truncate text-[11.5px] text-muted">{r.label ? `${r.dataset_name} · ` : ""}{TASK_LABEL[r.task_type]} · {r.target} · {r.repeats} run{r.repeats > 1 ? "s" : ""}</div></td>
                       <td className="whitespace-nowrap">{ISSUE_SHORT[r.issue]}<div className="text-[11.5px] text-muted">{severityText(r.issue, r.severity, r.severity_value)}</div></td>
                       <td>{remediationLabel(meta, r.issue, r.remediation)}</td>
-                      <td>{modelLabel(meta, r.model)}</td>
+                      <td className="whitespace-nowrap">{modelLabel(meta, r.model)}</td>
                       <td className="num whitespace-nowrap text-right">{r.status === "completed" ? <>{fmt(r.baseline_score, 3)} → <span className="text-corr">{fmt(r.corrupted_score, 3)}</span> → <span className="text-rem">{fmt(r.remediated_score, 3)}</span><div className="text-[11px] text-muted">{r.primary_metric.toUpperCase()}</div></> : <StatusBadge status={r.status} />}</td>
                       <td className="text-right">{r.status === "completed" && <><div className="num">{r.recovery_pct !== null ? fmtPct(r.recovery_pct, 0) : "—"}</div><RecoveryBadge status={r.recovery_status} /></>}</td>
                       <td className="whitespace-nowrap text-[12px] text-muted">{fmtDate(r.created_at)}</td>

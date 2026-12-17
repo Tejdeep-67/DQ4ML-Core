@@ -1,181 +1,87 @@
 # DQ4ML-Core
 
-**A data quality platform for machine learning on tabular data.** Two halves that share one engine and one site:
+**Controlled Data Quality Remediation Platform for Tabular Machine Learning** — built to match the research paper *"Evaluating Data Quality Remediation for Machine Learning on Tabular Data"* (Mannava Lohith Surya, Swathi Nelavalli, Karnati Jagadeesh Kumar, Kellampalli Tejdeep — Department of CSE (Data Science), RVR & JC College of Engineering, Guntur).
 
-1. **Quality checks (new in 1.1)** - find what is wrong with a dataset *before* a model trains on it: missing and disguised-missing values,
-   duplicates, outliers, wrong types, label errors, target leakage, train/test drift. A transparent 0-100 score, JSON/Markdown/HTML reports, a
-   **CLI**, a **scikit-learn gate**, a **pandas accessor**, a **GitHub Action**, a **plugin API** for your own checks and a **dashboard**.
-   Measured on public datasets with injected problems: [docs/BENCHMARK.md](docs/BENCHMARK.md).
-2. **Controlled experiments** - measure how much a data quality problem *costs* a model and how much a remediation wins back (the original
-   DQ4ML-Core major project; see [Experiments](#experiments)).
+## What DQ4ML-Core Does
 
-**Live:** https://dq4ml-core.netlify.app (experiments, in your browser) and https://dq4ml-core.netlify.app/dashboard/ (quality dashboard with sample reports).
+DQ4ML-Core puts **Controlled Data Quality Experiments** at the center of the application, with **Pre-Training Quality Checks** available as a clearly separated supporting feature:
 
-B.Tech CSE (Data Science) major project, RVR & JC College of Engineering, Guntur.
+1. **Controlled Experiments (Primary Feature — Home `/`):**
+   Guided 7-step research workflow:
+   `1. Upload Dataset → 2. Select Data Issue → 3. Select Severity → 4. Apply Remediation → 5. Run Models → 6. Compare Results → 7. Download Results`
+   - **Four data quality issues** (injected strictly into the training split; test split stays clean & byte-identical):
+     - **Missing Values** (`missing`)
+     - **Outliers** (`outliers`)
+     - **Duplicate Records** (`duplicates`)
+     - **Mislabeled Data** (`mislabeled`)
+   - **Three severity levels:** **Low (5%)**, **Medium (10%)**, **High (20%)** (plus optional Low → Medium → High severity curve).
+   - **Two remediation strategies per issue** evaluated side-by-side (`Clean` vs `Degraded` vs `Strategy 1` vs `Strategy 2`), fitted exclusively on the degraded training partition:
+     - *Missing Values:* **Strategy 1** Median/Mode Imputation vs **Strategy 2** KNN Imputation
+     - *Outliers:* **Strategy 1** IQR Capping (Winsorisation) vs **Strategy 2** Isolation Forest Detection & Inlier Median Restoration
+     - *Duplicate Records:* **Strategy 1** Exact Duplicate Removal vs **Strategy 2** Near-Duplicate & Conflict Consolidation
+     - *Mislabeled Data:* **Strategy 1** Out-of-Fold Confidence Filtering vs **Strategy 2** Cross-Validated Label Correction
+   - **Five classification models:** Logistic Regression, Decision Tree, Random Forest, Support Vector Machine (SVM), and **XGBoost** (`xgboost==2.1.4`).
+   - **Five evaluation metrics:** Accuracy, Precision, Recall, F1-score, and ROC-AUC (binary & multiclass).
+   - **Valid paired statistical comparisons (α = 0.05):** Paired t-test & Wilcoxon signed-rank test (with Shapiro-Wilk normality check & 95% CI) across repeated stratified splits comparing Strategy 1 vs Strategy 2, Clean vs Degraded, and Degraded vs each strategy, plus a data-driven Remediation Recommendation.
+   - **Exportable results:** Download Metrics CSV, Research Summary Markdown (`.md`), and Full JSON report.
+2. **Quality Checks (Supporting Feature — `/quality` & CLI):**
+   Audit any tabular CSV *before* training for existing missing/disguised-missing values, duplicates, outliers, type errors, label issues, target leakage, and train/test drift (`dq4ml.quality.analyze` — 0–100 score, A–F grade, JSON/Markdown/HTML reports, CLI, scikit-learn `DataQualityGate`, GitHub Action).
+3. **Experiment History (`/history`) & Single-Model + SHAP Workbench (`/experiment/new`):**
+   Every controlled study and single-model experiment persists in SQLite (server mode) or IndexedDB-backed SQLite (browser mode).
 
-## Quality checks in 60 seconds
+## Honest Deployment Architecture
 
-```bash
-pip install ./backend                                  # numpy, pandas, scipy, scikit-learn only
-dq4ml check data/samples/adult_income_10k.csv --target income --format json,html --out report
-# -> adult_income_10k.csv: score 94.34 (B) - 0 errors, 6 warnings, 4 notes in about 2 s
-```
+DQ4ML-Core runs the **exact same Python engine (`backend/dq4ml`)** in two modes — no cloud backend is claimed unless actually deployed:
 
-```python
-import pandas as pd
-from dq4ml.quality import analyze
-report = analyze(pd.read_csv("data.csv"), target="label")
-report.score, report.grade, report.dimensions
-report.save("report.html")                              # one offline HTML file, the same page as the hosted dashboard
-```
+| Mode | Where It Runs | Python Engine | Database / Persistence |
+|---|---|---|---|
+| **Static Hosted (Netlify)** (`VITE_ENGINE=browser`) | Client browser (`https://dq4ml-core.netlify.app`) | Pyodide 0.29.5 WebAssembly (`scikit-learn 1.7.0`, **`xgboost 2.1.4`**, `pandas 2.3.3`, `scipy 1.14.1`) | Browser-local SQLite persisted in IndexedDB (no remote server or remote DB) |
+| **Full-Stack Local / Self-Hosted** (`VITE_ENGINE=server`) | Local machine or Python server (`uvicorn app.main:app`) | Native CPython FastAPI backend (`backend/app/main.py`) | On-disk SQLite (`backend/data/dq4ml.sqlite`) + uploaded CSV storage |
 
-```python
-from sklearn.pipeline import make_pipeline
-from dq4ml.quality.sklearn import DataQualityGate
-pipe = make_pipeline(DataQualityGate(fail_under=70, on_fail="raise"), preprocessing, model)   # fails fast on bad training data, warns on drift at predict time
-```
+## Quick Start (Full-Stack Local Mode)
 
-```yaml
-- uses: Tejdeep-67/DQ4ML-Core@main          # GitHub Action: annotations, job summary, report artifact, quality gate
-  with: { file: data/train.csv, target: label, fail-under: "80" }
-```
-
-![Quality dashboard](documentation/images/quality-dashboard.jpg)
-
-| Guide | |
-|---|---|
-| [docs/QUALITY.md](docs/QUALITY.md) | all checks, the score, CLI, scikit-learn, pandas, dashboard |
-| [docs/PLUGINS.md](docs/PLUGINS.md) | write your own check (a function and a decorator) |
-| [docs/CI.md](docs/CI.md) | GitHub Action and other CI |
-| [docs/BENCHMARK.md](docs/BENCHMARK.md) | method, results and limitations on 7 public datasets |
-
-**What is verified, and what is not.** The 42 library tests, the 83 experiment-engine tests, the frontend tests and a real-Chromium
-check of the dashboard pass (commands below). The benchmark numbers are measured by the scripts in this repository; the checks were designed while looking at
-the same datasets, so they are not a hold-out estimate (BENCHMARK.md section 11). The GitHub Action (`action.yml`) and its example workflows were only run locally (the action's shell step executed against the CLI by `scripts/test_action_step.py`); they have **not** run on GitHub yet, see [docs/CI.md](docs/CI.md).
-
-## Experiments
-
-DQ4ML-Core measures how much a data quality problem costs a model, and how much of that
-loss a remediation technique wins back. It injects missing values, class imbalance or
-outliers into the training data at a chosen severity, applies a remediation technique,
-and compares a **baseline**, a **corrupted** and a **remediated** model on the same clean
-test rows, with recovery percentages, statistical tests and SHAP explanations. In the hosted version every
-model is trained by a real Python engine (scikit-learn, compiled to WebAssembly) inside
-your browser; datasets and history stay on your device.
-
-![Results page](documentation/images/results.jpg)
-
-## What it does
-
-| Step | Implemented as |
-|---|---|
-| Upload & validate | CSV with automatic encoding (UTF-8 / Latin-1) and delimiter (`,` `;` tab `\|`) detection, size/row/column limits, clear errors |
-| Profile | column types and roles (identifier/constant detection, overrides), missing values and pattern, distributions, IQR outliers, class balance, target check |
-| Corrupt (training data only) | missing values (MCAR, random or per column), class imbalance (undersample one class to a ratio), outliers (extreme ±k·σ or IQR-based); low / medium / high / custom severity |
-| Remediate (fitted on training data only) | mean, median, mode, KNN imputation, row deletion, column deletion · random over-/undersampling, SMOTE / SMOTE-NC · IQR removal, IQR capping, median replacement |
-| Train | Logistic Regression, Decision Tree, Random Forest, KNN, SVM · Linear Regression, Decision Tree, Random Forest, KNN regressors |
-| Evaluate | accuracy, balanced accuracy, precision, recall, F1, ROC-AUC, confusion matrices · MAE, MSE, RMSE, R² — all from real predictions |
-| Recovery | (remediated − corrupted) / (baseline − corrupted) × 100 (mirrored for errors), only when corruption caused a measurable loss |
-| Statistics | McNemar (exact or χ²) on paired predictions, Wilcoxon signed-rank on paired errors and across repeated runs, paired t-test, Holm–Bonferroni; honest "not enough data" messages |
-| Explain | exact TreeSHAP and linear SHAP, Kernel SHAP for KNN/SVM, additivity check, beeswarm and per-condition importance |
-| Save & compare | SQLite history (search, filter, delete), refresh-safe result pages, multi-experiment comparison with rankings and pairwise tests, one-click studies (sweep remediation, severity or model) |
-
-See the [methodology](documentation/report.md#10-methodology) and the
-[architecture](documentation/architecture.md) for details.
-
-## Run it locally
-
-Requirements: Python 3.11+ and Node.js 20+.
-
-### 1. Backend (FastAPI)
-
+### 1. Backend (FastAPI + SQLite)
 ```bash
 cd backend
-python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-uvicorn app.main:app --reload        # http://127.0.0.1:8000 (API docs at /docs)
+uvicorn app.main:app --reload --port 8000
 ```
-
-Configuration (environment variables, all optional): `DQ4ML_DATABASE_URL`
-(default SQLite file in `backend/data/`), `DQ4ML_DATA_DIR`, `DQ4ML_SAMPLES_DIR`,
-`DQ4ML_CORS_ORIGINS`, `DQ4ML_LOG_LEVEL`.
+Interactive Swagger API docs open at `http://127.0.0.1:8000/docs`.
 
 ### 2. Frontend (React + Vite)
-
 ```bash
 cd frontend
 npm install
-npm run dev                          # http://localhost:5173, talks to the backend on :8000
+VITE_ENGINE=server VITE_API_URL=http://127.0.0.1:8000 npm run dev
 ```
+Open `http://localhost:5173`.
 
-### 3. The in-browser build (what Netlify serves)
-
+### 3. Production Browser-Only Build (Netlify)
 ```bash
 cd frontend
-npm run build                        # bundles Pyodide + the dq4ml package, then builds the app
-npm run preview                      # http://localhost:4173, no Python server needed
+npm run build   # downloads/verifies Pyodide wheels incl. xgboost, zips backend/dq4ml, builds dist/
 ```
 
-`npm run build` downloads the Pyodide packages once (about 44 MB, hash-checked) into
-`public/pyodide/`. Deployment settings are in [`netlify.toml`](netlify.toml).
-
-## Tests
+## Verification & Tests
 
 ```bash
-cd backend && python -m pytest tests_quality -c /dev/null --rootdir=.   # 42 tests of the quality library (core dependencies only)
-python scripts/test_dashboard.py       # real Chromium: report page, filters, compare, phone width (needs playwright)
-python scripts/test_action_step.py     # runs action.yml's shell step against the CLI (needs pyyaml)
-cd backend && pytest                  # 83 tests: upload, profiling, corruption, remediation,
-                                      # evaluation, leakage, reproducibility, stats, SHAP, storage, API
-cd frontend && npm test               # 10 unit tests (formatting, REST client)
-cd frontend && npm run engine && npm run test:engine   # the browser engine in Node: full experiments
-cd frontend && npm run test:e2e -- http://localhost:4173   # real Chromium end to end (needs a Chromium)
-python scripts/cross_engine_check.py  # after test:engine: same experiment in CPython → identical metrics
+# Backend unit, paper-study, API & quality library tests (136 tests)
+cd backend && pytest tests tests_quality -q
+
+# Frontend unit tests (10 tests)
+cd frontend && npm test
+
+# In-browser Pyodide WASM engine verification (incl. real XGBoost 5-model study)
+cd frontend && npm run engine && npm run test:engine
 ```
-
-## Experiment benchmark
-
-`scripts/run_benchmark.py` runs a grid of experiments on the bundled public datasets and
-`scripts/summarize_benchmark.py` turns them into tables and figures (needs `pip install matplotlib`):
-
-```bash
-python scripts/run_benchmark.py --out documentation/results --repeats 7 --workers 8
-MPLBACKEND=Agg python scripts/summarize_benchmark.py documentation/results
-```
-
-Our run: 252 configurations × 7 runs (184 completed, 68 refused by the engine's data-loss
-guards, 0 failed), about 3.2 CPU-hours. The results, with the exact settings, are in
-[`documentation/results`](documentation/results/README.md) and discussed in the
-[report](documentation/report.md#19-results-and-discussion).
 
 ## Documentation
 
-- [Quality checks guide](docs/QUALITY.md), [plugins](docs/PLUGINS.md), [CI](docs/CI.md), [benchmark](docs/BENCHMARK.md)
-- [Project report](documentation/report.md) — abstract to conclusion, sections 1–23
-- [Architecture](documentation/architecture.md) — components, workflow, database schema, API
-- [User guide](documentation/user-guide.md) — how to run an experiment and read the results
-- [Benchmark results](documentation/results/README.md)
-
-## Repository layout
-
-```
-backend/        FastAPI app (app/), the research engine (dq4ml/) and the quality library (dq4ml/quality/), pytest suites (tests/, tests_quality/)
-frontend/       React + TypeScript UI, engine clients, Pyodide build scripts
-data/samples/   public datasets used by "Load sample" (licences in data/samples/README.md)
-scripts/        experiment benchmark, quality benchmark (quality_benchmark.py), report builders, dashboard test
-action.yml      GitHub Action (data quality gate)
-docs/           quality guides, BENCHMARK.md, benchmark CSVs (docs/results/quality)
-documentation/  report, architecture, user guide, benchmark results
-references/     pointer to the DQ4AI reference project
-```
-
-## Credits
-
-- The experimental idea follows Budach et al., *The Effects of Data Quality on Machine
-  Learning Performance* (arXiv:2207.14529) and their
-  [DQ4AI](https://github.com/HPI-Information-Systems/DQ4AI) code (MIT), used as a
-  conceptual reference only; no code was copied.
-- Built on scikit-learn, imbalanced-learn, pandas, NumPy, SciPy, SQLAlchemy, FastAPI,
-  Pyodide, React, Vite, Tailwind CSS and Recharts.
-- Sample datasets: UCI Machine Learning Repository and scikit-learn (see `data/samples/README.md`).
+| Document | Contents |
+|---|---|
+| [`documentation/viva-and-learning-guide.md`](documentation/viva-and-learning-guide.md) | **Complete Project Learning & Viva Guide** (architecture, paper math, all 4 issues, 8 strategies, 5 models, stats, APIs, deployment & 30 examiner Q&As) |
+| [`documentation/architecture.md`](documentation/architecture.md) | System architecture, data flow, dual runtime, FastAPI & SQLite design |
+| [`documentation/user-guide.md`](documentation/user-guide.md) | Step-by-step guide to the 7-step Controlled Experiment workflow & Quality Checks |
+| [`documentation/report.md`](documentation/report.md) | Full B.Tech major project report & reproducible benchmark discussion |
+| [`docs/QUALITY.md`](docs/QUALITY.md) | Supporting `dq4ml.quality` library, CLI, scikit-learn gate & plugin API |

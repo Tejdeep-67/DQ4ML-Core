@@ -10,6 +10,8 @@ listed only in Section 21 and are marked as future work.
 
 ---
 
+> **2026 Paper-Alignment Update (v2.0):** DQ4ML-Core has been upgraded to fully match the team's IEEE-format paper *"Evaluating Data Quality Remediation for Machine Learning on Tabular Data"* (Surya, Nelavalli, Kumar, Tejdeep — RVR & JC College of Engineering). The Controlled Experiments runner (`backend/dq4ml/paper_study.py`) now natively supports all **four data quality issues** (Missing Values, Outliers, Duplicate Records, Mislabeled Data), **Low (5%) / Medium (10%) / High (20%)** severities, **two remediation strategies per issue (Strategy 1 vs Strategy 2)**, all **five classification models** including **XGBoost (`xgboost==2.1.4`)** in both FastAPI and Pyodide browser runtimes, all **five evaluation metrics** (Accuracy, Precision, Recall, F1-score, ROC-AUC), and **paired statistical testing at α = 0.05** (paired t-test & Wilcoxon signed-rank). See [`documentation/viva-and-learning-guide.md`](viva-and-learning-guide.md) for the complete architecture, methodology, verified runs, and viva Q&A.
+
 ## 1. Abstract
 
 Real-world tables used to train machine learning models routinely contain missing values,

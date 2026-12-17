@@ -1,7 +1,10 @@
 // Shapes returned by the dq4ml service (identical for the REST API and the browser engine).
 
 export type TaskType = "classification" | "regression";
-export type Issue = "missing" | "imbalance" | "outliers";
+export type Issue = "missing" | "outliers" | "duplicates" | "mislabeled" | "imbalance";
+export type PaperIssue = "missing" | "outliers" | "duplicates" | "mislabeled";
+export type PaperMetric = "accuracy" | "precision" | "recall" | "f1" | "roc_auc";
+export type StudyCondition = "clean" | "degraded" | "strategy_1" | "strategy_2";
 export type Condition = "baseline" | "corrupted" | "remediated";
 export const CONDITIONS: Condition[] = ["baseline", "corrupted", "remediated"];
 
@@ -38,6 +41,10 @@ export interface Meta {
   versions: Record<string, string | null>;
   limits: Record<string, number>;
   models: Record<string, ModelSpec>;
+  paper_issues?: PaperIssue[];
+  paper_models?: string[];
+  paper_strategies?: Record<PaperIssue, [string, string]>;
+  duplicate_modes?: Record<string, string>;
   remediation: Record<Issue, Record<string, RemediationSpec>>;
   severity_presets: Record<Issue, Record<string, number>>;
   outlier_methods: Record<string, string>;
@@ -276,6 +283,168 @@ export interface EngineStatus {
   persistent?: boolean; // browser engine: history saved in IndexedDB
 }
 
+
+export interface PaperStudyConfig {
+  dataset_id: string;
+  target: string;
+  issue: PaperIssue;
+  severity: "low" | "medium" | "high";
+  strategy_1?: string;
+  strategy_2?: string;
+  models?: string[];
+  test_size?: number;
+  seed?: number;
+  repeats?: number;
+  primary_metric?: PaperMetric;
+  positive_label?: string;
+  duplicate_mode?: "mixed" | "exact";
+  include_severity_sweep?: boolean;
+  max_rows?: number;
+  label?: string;
+}
+
+export interface Recovery {
+  value: number | null;
+  status: string;
+  note?: string | null;
+}
+
+export interface MetricStat {
+  mean: number | null;
+  std: number | null;
+  n: number;
+}
+
+export interface StudyStatComparison {
+  comparison: string;
+  label_a: string;
+  label_b: string;
+  metric: PaperMetric;
+  n_pairs: number;
+  mean_a: number | null;
+  mean_b: number | null;
+  mean_diff: number | null;
+  ci95: [number, number] | null;
+  alpha: number;
+  primary_test: string;
+  p_value: number | null;
+  significant: boolean;
+  winner: string | null;
+  verdict: string;
+  paired_t: StatTest;
+  wilcoxon: StatTest;
+}
+
+export interface PaperStudyResult {
+  kind: "paper_study";
+  config: Record<string, unknown> & {
+    issue: PaperIssue;
+    severity: "low" | "medium" | "high";
+    severity_value: number;
+    target: string;
+    repeats: number;
+    models: string[];
+    strategy_1: { method: string; label: string; params: Record<string, unknown> };
+    strategy_2: { method: string; label: string; params: Record<string, unknown> };
+    split: { test_size: number; seed: number; stratified: boolean };
+  };
+  primary_metric: PaperMetric;
+  classes: string[];
+  positive_label: string | null;
+  data_preparation: {
+    rows_original: number;
+    rows_used: number;
+    rows_evaluated: number;
+    subsampled: boolean;
+    numeric_features: string[];
+    categorical_features: string[];
+  };
+  split: {
+    train_rows: number;
+    test_rows: number;
+    test_fingerprint: string;
+    stratified: boolean;
+    test_untouched_verified: boolean;
+  };
+  natural_missing: { cells_train: number; cells_test: number };
+  corruption_report: Record<string, unknown>;
+  remediation_reports: {
+    strategy_1: Record<string, unknown>;
+    strategy_2: Record<string, unknown>;
+  };
+  aggregate: Record<StudyCondition, Record<PaperMetric, MetricStat>>;
+  per_model: Record<string, {
+    label: string;
+    conditions: Record<StudyCondition, Record<PaperMetric, MetricStat>>;
+    recovery: { strategy_1: Recovery; strategy_2: Recovery };
+    degradation_drop: number | null;
+  }>;
+  recovery: Record<PaperMetric, {
+    clean: number | null;
+    degraded: number | null;
+    strategy_1: number | null;
+    strategy_2: number | null;
+    degradation_delta: number | null;
+    s1_gain: number | null;
+    s2_gain: number | null;
+    s1_recovery: Recovery;
+    s2_recovery: Recovery;
+  }>;
+  statistical_comparisons: StudyStatComparison[];
+  per_model_stats: Record<string, StudyStatComparison>;
+  severity_sweep: Array<{
+    severity: "low" | "medium" | "high";
+    rate: number;
+    degraded: Record<PaperMetric, MetricStat>;
+    strategy_1: Record<PaperMetric, MetricStat>;
+    strategy_2: Record<PaperMetric, MetricStat>;
+  }>;
+  recommendation: {
+    recommended_key: "strategy_1" | "strategy_2";
+    recommended_method: string;
+    recommended_label: string;
+    statistically_significant: boolean;
+    s1_vs_s2_p_value: number | null;
+    most_sensitive_model: string;
+    most_resilient_model: string;
+    summary: string;
+  };
+  duration_ms: number;
+  versions: Record<string, string | null>;
+  finished_at: string;
+}
+
+export interface QualityReport {
+  dataset_id: string;
+  dataset_name: string;
+  created_at: string;
+  runtime_seconds: number;
+  dataset: { name: string; rows: number; columns: number; target?: string | null };
+  score: {
+    overall: number;
+    grade: string;
+    dimensions: Record<string, number | null>;
+    weights: Record<string, number>;
+  };
+  checks: Array<{
+    name: string;
+    dimension: string;
+    score: number | null;
+    status: string;
+    summary: string;
+  }>;
+  issues: Array<{
+    check: string;
+    dimension: string;
+    severity: "error" | "warning" | "info" | string;
+    column?: string | null;
+    message: string;
+    metric?: number | null;
+    recommendation?: string | null;
+  }>;
+  markdown: string;
+}
+
 export interface Engine {
   kind: "server" | "browser";
   meta(): Promise<Meta>;
@@ -291,6 +460,8 @@ export interface Engine {
   validate(cfg: ExperimentConfig): Promise<ExperimentConfig>;
   corruptPreview(cfg: ExperimentConfig): Promise<CorruptPreview>;
   run(cfg: ExperimentConfig, onProgress?: ProgressFn): Promise<Experiment>;
+  runStudy(cfg: PaperStudyConfig, onProgress?: ProgressFn): Promise<Experiment>;
+  qualityCheck(id: string, target?: string | null): Promise<QualityReport>;
   getExperiment(id: string): Promise<Experiment>;
   history(filters?: HistoryFilters): Promise<ExperimentSummary[]>;
   deleteExperiment(id: string): Promise<unknown>;

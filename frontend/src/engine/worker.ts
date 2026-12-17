@@ -28,7 +28,7 @@ const ctx = self as unknown as {
 
 const root = new URL(import.meta.env.BASE_URL || "/", ctx.location.origin).href;
 
-const MUTATING = new Set(["upload", "update_schema", "delete_dataset", "run", "delete_experiment", "clear_history"]);
+const MUTATING = new Set(["upload", "update_schema", "delete_dataset", "run", "run_study", "delete_experiment", "clear_history"]);
 let rpc: { call: PyProxyFn } | null = null;
 let py: Pyodide | null = null;
 let persistent = false;

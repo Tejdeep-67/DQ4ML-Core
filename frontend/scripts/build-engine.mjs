@@ -16,7 +16,7 @@ const version = JSON.parse(fs.readFileSync(path.join(pyodidePkg, "package.json")
 const outPy = path.join(root, "public", "pyodide");
 const outEngine = path.join(root, "public", "engine");
 const CDN = `https://cdn.jsdelivr.net/pyodide/v${version}/full/`;
-const NEEDED = ["numpy", "pandas", "scipy", "scikit-learn", "sqlalchemy", "sqlite3"];
+const NEEDED = ["numpy", "pandas", "scipy", "scikit-learn", "xgboost", "sqlalchemy", "sqlite3"];
 const IMBLEARN = { name: "imbalanced-learn", version: "0.14.0" };
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");

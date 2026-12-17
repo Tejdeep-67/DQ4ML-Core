@@ -13,10 +13,12 @@ from .errors import DQError, NotFound
 from .experiment import library_versions, normalize_config, preview_corruption, run_experiment
 from .limits import SERVER_LIMITS
 from .metrics import CLASSIFICATION_METRICS, REGRESSION_METRICS
-from .models import MODELS
-from .corruption import OUTLIER_METHODS, SEVERITY_PRESETS
+from .models import MODELS, PAPER_MODELS
+from .corruption import DUPLICATE_MODES, OUTLIER_METHODS, PAPER_ISSUES, SEVERITY_PRESETS
+from .paper_study import normalize_study_config, run_paper_study
 from .profiling import profile_dataset
-from .remediation import CATALOG
+from .quality import analyze as analyze_quality
+from .remediation import CATALOG, PAPER_STRATEGIES
 from .schema import analyze_target, apply_overrides, infer_schema
 from .store import Store
 from .utils import jsonsafe, sha256_bytes
@@ -55,9 +57,13 @@ class Service:
             "versions": library_versions(),
             "limits": self.limits.__dict__,
             "models": MODELS,
+            "paper_issues": list(PAPER_ISSUES),
+            "paper_models": list(PAPER_MODELS),
+            "paper_strategies": {k: list(v) for k, v in PAPER_STRATEGIES.items()},
             "remediation": CATALOG,
             "severity_presets": SEVERITY_PRESETS,
             "outlier_methods": OUTLIER_METHODS,
+            "duplicate_modes": DUPLICATE_MODES,
             "metrics": {"classification": CLASSIFICATION_METRICS, "regression": REGRESSION_METRICS},
         }
 
@@ -194,6 +200,40 @@ class Service:
         out = preview_corruption(df, schema, ncfg, self.limits)
         out["config"] = ncfg
         return out
+
+
+    def quality_check(self, workspace, ds_id, target=None):
+        ws = clean_workspace(workspace)
+        row = self.store.get_dataset(ws, ds_id)
+        df = self._df(row)
+        t = target or row.target
+        rep = analyze_quality(df, target=t, name=row.name)
+        data = rep.to_dict()
+        data["markdown"] = rep.to_markdown()
+        data["dataset_id"] = row.id
+        data["dataset_name"] = row.name
+        return jsonsafe(data)
+
+    def run_study(self, workspace, cfg, progress=None):
+        ws = clean_workspace(workspace)
+        ds_id = (cfg or {}).get("dataset_id")
+        if not ds_id:
+            raise DQError("Choose a dataset first.", code="no_dataset")
+        row = self.store.get_dataset(ws, ds_id)
+        df = self._df(row)
+        schema = json.loads(row.schema_json)
+        ncfg = normalize_study_config(cfg, df, schema, self.limits)
+        exp = self.store.create_experiment(ws, row, ncfg, self.engine_name)
+        try:
+            result = run_paper_study(df, schema, ncfg, limits=self.limits, progress=progress)
+        except DQError as e:
+            self.store.fail_experiment(ws, exp.id, e.message)
+            raise
+        except Exception as e:
+            self.store.fail_experiment(ws, exp.id, f"Internal error: {type(e).__name__}: {str(e)[:200]}")
+            raise
+        self.store.finish_experiment(ws, exp.id, result)
+        return self.get_experiment(ws, exp.id)
 
     def run(self, workspace, cfg, progress=None):
         ws, row, df, schema, ncfg = self._prepare(workspace, cfg)

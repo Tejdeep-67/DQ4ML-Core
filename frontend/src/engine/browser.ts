@@ -80,6 +80,8 @@ export function createBrowserEngine(onStatus: Listener): Engine {
     deleteDataset: (id) => call("delete_dataset", { id }),
     validate: (cfg) => call("validate", { config: cfg }),
     corruptPreview: (cfg) => call("corrupt_preview", { config: cfg }),
+    qualityCheck: (id, target) => call("quality_check", { id, target }),
+    runStudy: (cfg, onProgress) => call("run_study", { config: cfg }, onProgress),
     run: (cfg, onProgress) => call("run", { config: cfg }, onProgress),
     getExperiment: (id) => call("get_experiment", { id }),
     history: (filters = {}) => call("history", { filters }),

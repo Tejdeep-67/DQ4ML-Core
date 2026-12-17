@@ -3,7 +3,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from dq4ml.service import Service
 
-from ..schemas import CompareRequest, ExperimentConfig
+from ..schemas import CompareRequest, ExperimentConfig, PaperStudyConfig
 from .deps import get_service, get_workspace
 
 router = APIRouter(prefix="/api/experiments", tags=["experiments"])
@@ -31,6 +31,13 @@ def remediate(cfg: ExperimentConfig, service: Service = Depends(get_service), ws
 async def run(cfg: ExperimentConfig, service: Service = Depends(get_service), ws: str = Depends(get_workspace)):
     """Run baseline, corrupted and remediated conditions and save the experiment."""
     return await run_in_threadpool(service.run, ws, cfg.engine_dict())
+
+
+
+@router.post("/study", status_code=201)
+async def run_study(cfg: PaperStudyConfig, service: Service = Depends(get_service), ws: str = Depends(get_workspace)):
+    """Run the full paper-matched Controlled Experiment Study (Clean vs Degraded vs Strategy 1 vs Strategy 2 across 5 models)."""
+    return await run_in_threadpool(service.run_study, ws, cfg.model_dump())
 
 
 @router.post("/compare")
